@@ -1,0 +1,16 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"theme_files_write","input":{"files":[{"path":"app/routes/home.tsx","content":"…"}]},"title":"Edit design files"}
+
+data: {"type":"tool-approval-request","approvalId":"approvalId-1","toolCallId":"toolCallId-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"paused","pendingApprovals":[{"approvalId":"approvalId-1","toolCallId":"toolCallId-1","toolName":"theme_files_write","title":"Edit design files","input":{"files":[{"path":"app/routes/home.tsx","content":"…"}]},"preview":{"summary":"Draft v12 (not live): 1 file(s)","changes":[{"label":"Edit","next":"app/routes/home.tsx"}]},"allowable":true}],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":1000,"outputTokens":50,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000125000"}}}
+
+data: {"type":"finish","finishReason":"tool-calls"}
+
+data: [DONE]
+

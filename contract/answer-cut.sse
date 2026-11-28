@@ -1,0 +1,28 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-1"}
+
+data: {"type":"text-delta","id":"id-1","delta":"Here "}
+
+data: {"type":"text-delta","id":"id-1","delta":"are "}
+
+data: {"type":"text-delta","id":"id-1","delta":"the "}
+
+data: {"type":"text-delta","id":"id-1","delta":"steps: "}
+
+data: {"type":"text-delta","id":"id-1","delta":"first "}
+
+data: {"type":"text-delta","id":"id-1","delta":"open "}
+
+data: {"type":"text-end","id":"id-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"error","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":1000,"outputTokens":50,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000125000"},"error":"The answer was too long and was cut off before it finished. Nothing was skipped; continue to get the rest.","limitReached":"output","cut":"text"}}
+
+data: {"type":"finish","finishReason":"length"}
+
+data: [DONE]
+

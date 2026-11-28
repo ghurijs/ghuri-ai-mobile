@@ -1,0 +1,14 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"variantId":"v_19284","stock":20}}
+
+data: {"type":"start-step"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":0,"inputTokens":0,"outputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000000000"},"paused":true,"decisions":[{"approvalId":"approvalId-1","toolCallId":"toolCallId-1","toolName":"inventory_adjust","outcome":"done"}]}}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

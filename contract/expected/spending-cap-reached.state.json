@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "hi",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "answers.json#spending-cap-reached"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": null,
+    "messages": [],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "paused"
+    },
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": true,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

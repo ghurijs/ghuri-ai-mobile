@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "action": "listConversations",
+      "limit": 30,
+      "answers": [
+        {
+          "method": "GET",
+          "path": "/v1/conversations?limit=30&offset=0",
+          "fixture": "conversations.json"
+        }
+      ]
+    }
+  ],
+  "returned": {
+    "count": 1,
+    "results": [
+      {
+        "id": "id-1",
+        "title": "Katan er stock 20 kore dao",
+        "model": "anthropic:claude-haiku-5-5",
+        "attachments": false,
+        "createdAt": "2026-11-25T00:00:00.000Z",
+        "updatedAt": "2026-11-25T00:00:00.000Z"
+      }
+    ]
+  },
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": null,
+    "messages": [],
+    "pendingApprovals": [],
+    "problem": null,
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

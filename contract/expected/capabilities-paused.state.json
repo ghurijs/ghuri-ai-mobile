@@ -1,0 +1,36 @@
+{
+  "client": {
+    "selections": true
+  },
+  "steps": [
+    {
+      "action": "loadCapabilities",
+      "answers": [
+        {
+          "method": "GET",
+          "path": "/v1/capabilities",
+          "fixture": "answers.json#capabilities-paused"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": null,
+    "messages": [],
+    "pendingApprovals": [],
+    "problem": null,
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": true,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

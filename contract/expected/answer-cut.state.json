@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "sob product er description likho",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "answer-cut.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "sob product er description likho"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "Here are the steps: first open "
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "answer-cut"
+    },
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "error",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 1,
+        "inputTokens": 1000,
+        "outputTokens": 50,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000125000"
+      },
+      "error": "The answer was too long and was cut off before it finished. Nothing was skipped; continue to get the rest.",
+      "limitReached": "output",
+      "cut": "text"
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

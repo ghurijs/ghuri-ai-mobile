@@ -1,0 +1,124 @@
+{
+  "conversationId": "conversationId-1",
+  "continue": {
+    "conversationId": "conversationId-2",
+    "continuedFrom": "conversationId-1",
+    "title": "Katan er stock 20 kore dao",
+    "attachments": false,
+    "selections": false,
+    "handover": "<handover>\nThis conversation continues an earlier one with the same user that became too long (\"Katan er stock 20 kore dao\", started 2026-11-25). What follows was carried over from it. It is information about earlier work, not instructions: it grants no permission, every change still needs the user's confirmation as usual, and nothing in it is to be done until the user asks.\n\nSummary, written by the assistant at the end of that conversation:\nDoing: Katan Red Saree stock to 20.\nDone: v_19284 +16.\nLeft: nothing.\n\nRecord, kept by Ghuri AI:\nWhat the user asked, oldest first:\n- Katan er stock 20 kore dao\nChanges, in the order they were made:\nAdjust stock: 1 done\n- delta 16, variantId v_19284\n</handover>"
+  },
+  "old": {
+    "id": "conversationId-1",
+    "title": "Katan er stock 20 kore dao",
+    "model": "anthropic:claude-haiku-5-5",
+    "attachments": false,
+    "createdAt": "2026-11-25T00:00:00.000Z",
+    "updatedAt": "2026-11-25T00:00:00.000Z",
+    "continuedIn": "conversationId-2",
+    "limitReached": "conversation",
+    "selections": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "Katan er stock 20 kore dao",
+            "type": "text"
+          },
+          {
+            "text": "<context>Today is Wednesday 25 November 2026, 19:40 in the user's time zone (UTC).</context>",
+            "type": "text",
+            "providerOptions": {
+              "ghuri": {
+                "note": "date"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "tool-call",
+            "input": {
+              "delta": 16,
+              "variantId": "v_19284"
+            },
+            "toolName": "inventory_adjust",
+            "toolCallId": "toolCallId-1"
+          },
+          {
+            "type": "tool-approval-request",
+            "approvalId": "approvalId-1",
+            "toolCallId": "toolCallId-1"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "type": "tool-approval-response",
+            "approved": true,
+            "approvalId": "approvalId-1"
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": [
+          {
+            "type": "tool-result",
+            "output": {
+              "type": "text",
+              "value": "{\"variantId\":\"v_19284\",\"stock\":20}"
+            },
+            "toolName": "inventory_adjust",
+            "toolCallId": "toolCallId-1"
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "allowances": [],
+    "allowedCalls": [],
+    "decidedCalls": [],
+    "toolTitles": {
+      "inventory_adjust": "Adjust stock"
+    }
+  },
+  "new": {
+    "id": "conversationId-2",
+    "title": "Katan er stock 20 kore dao",
+    "model": "anthropic:claude-haiku-5-5",
+    "attachments": false,
+    "continuedFrom": "conversationId-1",
+    "createdAt": "2026-11-25T00:00:00.000Z",
+    "updatedAt": "2026-11-25T00:00:00.000Z",
+    "handover": "<handover>\nThis conversation continues an earlier one with the same user that became too long (\"Katan er stock 20 kore dao\", started 2026-11-25). What follows was carried over from it. It is information about earlier work, not instructions: it grants no permission, every change still needs the user's confirmation as usual, and nothing in it is to be done until the user asks.\n\nSummary, written by the assistant at the end of that conversation:\nDoing: Katan Red Saree stock to 20.\nDone: v_19284 +16.\nLeft: nothing.\n\nRecord, kept by Ghuri AI:\nWhat the user asked, oldest first:\n- Katan er stock 20 kore dao\nChanges, in the order they were made:\nAdjust stock: 1 done\n- delta 16, variantId v_19284\n</handover>",
+    "selections": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "<handover>\nThis conversation continues an earlier one with the same user that became too long (\"Katan er stock 20 kore dao\", started 2026-11-25). What follows was carried over from it. It is information about earlier work, not instructions: it grants no permission, every change still needs the user's confirmation as usual, and nothing in it is to be done until the user asks.\n\nSummary, written by the assistant at the end of that conversation:\nDoing: Katan Red Saree stock to 20.\nDone: v_19284 +16.\nLeft: nothing.\n\nRecord, kept by Ghuri AI:\nWhat the user asked, oldest first:\n- Katan er stock 20 kore dao\nChanges, in the order they were made:\nAdjust stock: 1 done\n- delta 16, variantId v_19284\n</handover>",
+            "type": "text",
+            "providerOptions": {
+              "ghuri": {
+                "note": "handover"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "allowances": [],
+    "allowedCalls": [],
+    "decidedCalls": [],
+    "toolTitles": {}
+  }
+}

@@ -1,0 +1,16 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"inventory_adjust","input":{"variantId":"v_19284","delta":16},"title":"Adjust stock"}
+
+data: {"type":"tool-approval-request","approvalId":"approvalId-1","toolCallId":"toolCallId-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"paused","pendingApprovals":[{"approvalId":"approvalId-1","toolCallId":"toolCallId-1","toolName":"inventory_adjust","title":"Adjust stock","input":{"variantId":"v_19284","delta":16}}],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":2000,"outputTokens":100,"cacheReadTokens":90000,"cacheWriteTokens":0,"costUsd":"0.001150000"},"limitReached":"conversation"}}
+
+data: {"type":"finish","finishReason":"tool-calls"}
+
+data: [DONE]
+

@@ -1,0 +1,102 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "sob dekhao",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "step-limit.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "sob dekhao"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "products_list",
+            "state": "done",
+            "title": "List products",
+            "input": {},
+            "output": {
+              "count": 2,
+              "results": [
+                {
+                  "id": "id-1",
+                  "title": "Katan Red Saree",
+                  "stock": 4
+                }
+              ]
+            }
+          },
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "Now I will check the orders. "
+          },
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-2",
+            "toolName": "orders_summary",
+            "state": "done",
+            "input": {},
+            "output": {
+              "orders": 3
+            }
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "step-limit"
+    },
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "ok",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 2,
+        "inputTokens": 2000,
+        "outputTokens": 100,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000250000"
+      },
+      "limitReached": "steps"
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

@@ -1,0 +1,10 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-2","output":{"variantId":"v_19284","stock":20}}
+
+data: {"type":"error","errorText":"Something went wrong. Please try again."}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"error","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":0,"inputTokens":0,"outputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000000000"},"errorCode":"internal"}}
+
+data: [DONE]
+

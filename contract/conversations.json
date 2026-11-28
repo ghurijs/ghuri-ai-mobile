@@ -1,0 +1,13 @@
+{
+  "count": 1,
+  "results": [
+    {
+      "id": "id-1",
+      "title": "Katan er stock 20 kore dao",
+      "model": "anthropic:claude-haiku-5-5",
+      "attachments": false,
+      "createdAt": "2026-11-25T00:00:00.000Z",
+      "updatedAt": "2026-11-25T00:00:00.000Z"
+    }
+  ]
+}

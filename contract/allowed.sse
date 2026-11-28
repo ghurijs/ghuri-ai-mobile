@@ -1,0 +1,34 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"theme_files_write","input":{"files":[{"path":"app/components/ProductCard.tsx","content":"…"}]},"title":"Edit design files"}
+
+data: {"type":"data-allowed","data":{"toolCallId":"toolCallId-1","toolName":"theme_files_write","title":"Edit design files","preview":{"summary":"Draft v12 (not live): 1 file(s)","changes":[{"label":"Edit","next":"app/components/ProductCard.tsx"}]}}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"written":["app/components/ProductCard.tsx"]}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-1"}
+
+data: {"type":"text-delta","id":"id-1","delta":"Product "}
+
+data: {"type":"text-delta","id":"id-1","delta":"card "}
+
+data: {"type":"text-delta","id":"id-1","delta":"is "}
+
+data: {"type":"text-delta","id":"id-1","delta":"done."}
+
+data: {"type":"text-end","id":"id-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":2,"inputTokens":2000,"outputTokens":100,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000250000"},"allowances":[{"toolName":"theme_files_write","title":"Edit design files","grantedAt":"2026-11-25T00:00:00.000Z","expiresAt":"2026-11-25T00:00:00.000Z"}]}}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

@@ -1,0 +1,116 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "Katan er stock 20 kore dao",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "paused.sse"
+        }
+      ]
+    },
+    {
+      "action": "approveAll",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/conversationId-1/approvals",
+          "fixture": "approved.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "Katan er stock 20 kore dao"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "Katan Red Saree এর স্টক ২০ করছি।"
+          },
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "inventory_adjust",
+            "state": "done",
+            "title": "Adjust stock",
+            "input": {
+              "variantId": "v_19284",
+              "delta": 16
+            },
+            "approvalId": "approvalId-1",
+            "output": {
+              "variantId": "v_19284",
+              "stock": 20
+            }
+          }
+        ]
+      },
+      {
+        "id": "a5",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t6",
+            "text": "Done: {\"variantId\":\"v_19284\",\"stock\":20}"
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": null,
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "ok",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 1,
+        "inputTokens": 1000,
+        "outputTokens": 50,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000125000"
+      },
+      "decisions": [
+        {
+          "approvalId": "approvalId-1",
+          "toolCallId": "toolCallId-1",
+          "toolName": "inventory_adjust",
+          "outcome": "done"
+        }
+      ]
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

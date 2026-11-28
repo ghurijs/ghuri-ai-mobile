@@ -1,0 +1,1716 @@
+{
+  "en": {
+    "locale": "en",
+    "words": {},
+    "labels": {
+      "allowChoice": "Confirm and allow for this conversation",
+      "allowHint": [
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            false
+          ],
+          "text": "theme_files_write won't ask again in this chat. Other kinds of changes still ask."
+        },
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            true
+          ],
+          "text": "Only theme_files_write won't ask again in this chat. The other changes still ask."
+        },
+        {
+          "args": [
+            [
+              "theme_files_write",
+              "theme_add_section"
+            ],
+            false
+          ],
+          "text": "Only theme_files_write, theme_add_section won't ask again in this chat. Other kinds of changes still ask."
+        }
+      ],
+      "allowanceBar": [
+        {
+          "args": [
+            "theme_files_write"
+          ],
+          "text": "theme_files_write runs without asking here"
+        }
+      ],
+      "allowed": "Allowed",
+      "allowedAt": [
+        {
+          "args": [
+            "theme_files_write",
+            "10:42"
+          ],
+          "text": "Ran without asking: you allowed theme_files_write at 10:42."
+        }
+      ],
+      "askEveryTime": "Ask every time",
+      "attachPhoto": "Add photos",
+      "cancel": "Cancel",
+      "cancelAll": "Cancel all",
+      "cancelled": "Cancelled",
+      "changes": [
+        {
+          "args": [
+            12
+          ],
+          "text": "12 changes"
+        }
+      ],
+      "close": "Close",
+      "confirm": "Confirm",
+      "confirmN": [
+        {
+          "args": [
+            3
+          ],
+          "text": "Confirm 3"
+        }
+      ],
+      "confirmed": "Confirmed",
+      "confirmedAllowed": "Confirmed, allowed for this chat",
+      "continue": "Continue",
+      "continueMessage": "Continue",
+      "continueSmallerMessage": "Your last reply was too long and got cut off. Continue, doing it in smaller steps.",
+      "conversations": "Conversations",
+      "dismiss": "Dismiss",
+      "dropPhotos": "Drop photos to add them",
+      "emptyTitle": "How can I help?",
+      "exactValues": "Exactly what will be sent",
+      "footer": "Changes always ask you first. AI can make mistakes.",
+      "footerAllowed": "Changes ask first, except what you allowed. AI can make mistakes.",
+      "found": [
+        {
+          "args": [
+            2
+          ],
+          "text": "2 found"
+        }
+      ],
+      "full": {
+        "carriedNote": "A summary for the assistant, not instructions. Changes still ask for your OK; “Allow for this conversation” starts over here.",
+        "carriedNoteRecord": "A record for the assistant, not instructions. Changes still ask for your OK; “Allow for this conversation” starts over here.",
+        "carriedOver": "What I carried over",
+        "carryOn": "Carry on with the task",
+        "carryOnMessage": "Carry on with the task.",
+        "continue": "Continue in a new conversation",
+        "continuedFrom": [
+          {
+            "args": [
+              "Katan er stock 20 kore dao"
+            ],
+            "text": "Continued from “Katan er stock 20 kore dao”"
+          }
+        ],
+        "continuedIn": "Continued in a new conversation",
+        "open": "Open →",
+        "placeholder": "This conversation is full",
+        "startEmpty": "Start empty",
+        "text": "Continue in a new conversation: I'll carry over what we were doing. This one stays in your history.",
+        "textWaiting": "Confirm or cancel the change above, then continue in a new conversation. I'll carry over what we were doing.",
+        "title": "This conversation is full",
+        "workingText": "Writing down what we were doing, what is done and what is next.",
+        "workingTitle": "Carrying the conversation over…"
+      },
+      "history": "Conversations",
+      "leaveWarning": "A reply is still being written. Leave anyway?",
+      "lines": [
+        {
+          "args": [
+            24
+          ],
+          "text": "24 lines"
+        }
+      ],
+      "loading": "Loading…",
+      "many": {
+        "continued": "Continued",
+        "counts": [
+          {
+            "args": [
+              {
+                "done": 17,
+                "failed": 1,
+                "cancelled": 1,
+                "unknown": 0,
+                "running": 0
+              }
+            ],
+            "text": "17 done · 1 failed · 1 cancelled"
+          },
+          {
+            "args": [
+              {
+                "done": 0,
+                "failed": 0,
+                "cancelled": 0,
+                "unknown": 2,
+                "running": 3
+              }
+            ],
+            "text": "2 outcome unknown · 3 running"
+          }
+        ],
+        "details": "Details",
+        "fullContinued": "Full · continued",
+        "showAll": [
+          {
+            "args": [
+              19
+            ],
+            "text": "Show all 19"
+          }
+        ],
+        "showFewer": "Show fewer",
+        "ticked": [
+          {
+            "args": [
+              18,
+              18
+            ],
+            "text": "18 ticked"
+          },
+          {
+            "args": [
+              17,
+              19
+            ],
+            "text": "17 of 19 ticked"
+          }
+        ]
+      },
+      "needsOk": "Needs your OK",
+      "newChat": "New chat",
+      "newConversation": "New conversation",
+      "newMessageCancels": "Sending a new message cancels the waiting change.",
+      "noConversations": "No conversations yet.",
+      "now": "now",
+      "outcomeUnknown": "Outcome unknown",
+      "pausedPlaceholder": "Paused for now",
+      "photoProblem": {
+        "count": "Too many",
+        "size": "Too large",
+        "type": "Not a photo",
+        "upload": "Upload failed"
+      },
+      "photosLimit": [
+        {
+          "args": [
+            10,
+            5
+          ],
+          "text": "Up to 10 photos · 5 MB each. Location data is removed."
+        }
+      ],
+      "picture": "Picture",
+      "placeholder": "Write in Bangla, Banglish or English…",
+      "problems": {
+        "answer-cut": {
+          "text": [
+            {
+              "args": [],
+              "text": "It stopped before it finished. Continue to get the rest."
+            }
+          ],
+          "title": "The answer was too long"
+        },
+        "busy": {
+          "text": [
+            {
+              "args": [],
+              "text": "It could not answer just now. Try again in a moment."
+            }
+          ],
+          "title": "The assistant is busy"
+        },
+        "conversation-full": {
+          "text": [
+            {
+              "args": [],
+              "text": "No new message fits here. Answer any change waiting above, then start a new conversation to keep going. This one stays in your history."
+            }
+          ],
+          "title": "This conversation is full"
+        },
+        "cut-off": {
+          "text": [
+            {
+              "args": [],
+              "text": "The connection dropped. Reload the conversation to see what finished."
+            }
+          ],
+          "title": "The reply was cut off"
+        },
+        "failed": {
+          "text": [
+            {
+              "args": [],
+              "text": "Please try again."
+            }
+          ],
+          "title": "Something went wrong"
+        },
+        "forbidden": {
+          "text": [
+            {
+              "args": [],
+              "text": "You don't have permission for that in this store."
+            }
+          ],
+          "title": "Not allowed"
+        },
+        "in-progress": {
+          "text": [
+            {
+              "args": [],
+              "text": "The last reply is still being written. Try again in a moment."
+            }
+          ],
+          "title": "Still answering"
+        },
+        "paused": {
+          "text": [
+            {
+              "args": [],
+              "text": "New messages wait for now; changes you confirm or cancel are still done. Please try again later; your conversations are still here."
+            }
+          ],
+          "title": "This assistant is paused for now"
+        },
+        "photos-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "Nothing was sent. Send your message without photos, or upload them in the dashboard."
+            }
+          ],
+          "title": "Photos can't be sent here"
+        },
+        "reconnecting": {
+          "text": [
+            {
+              "args": [],
+              "text": "Getting a fresh connection to your store (no action needed)."
+            }
+          ],
+          "title": "Reconnecting…"
+        },
+        "refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "The assistant couldn't answer here, and trying again won't help. Start a new conversation to keep going; this one stays in your history."
+            }
+          ],
+          "title": "This conversation can't go on"
+        },
+        "selections-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "Nothing was sent. Start a new conversation to send it, or remove it and send your words."
+            }
+          ],
+          "title": "What you pointed at can't be sent here"
+        },
+        "step-limit": {
+          "text": [
+            {
+              "args": [],
+              "text": "The assistant took as many steps as one reply can and still has work to do. Continue to let it finish."
+            }
+          ],
+          "title": "Paused before finishing"
+        },
+        "store-unreachable": {
+          "text": [
+            {
+              "args": [],
+              "text": "The store didn't answer. Nothing was changed."
+            }
+          ],
+          "title": "Couldn't reach your store"
+        },
+        "throttled": {
+          "text": [
+            {
+              "args": [],
+              "text": "Please wait a little before sending another."
+            },
+            {
+              "args": [
+                30
+              ],
+              "text": "Please wait 30 seconds before sending another."
+            }
+          ],
+          "title": "Too many messages"
+        },
+        "token-expired": {
+          "text": [
+            {
+              "args": [],
+              "text": "The connection to your store expired during the reply. It is fixed: continue where it stopped."
+            }
+          ],
+          "title": "Reconnected"
+        },
+        "too-long": {
+          "text": [
+            {
+              "args": [],
+              "text": "It was cut off before its last step, so that step was not done. Continue to finish it in smaller steps."
+            }
+          ],
+          "title": "The reply was too long"
+        },
+        "unavailable": {
+          "text": [
+            {
+              "args": [],
+              "text": "Check your connection, then try again."
+            }
+          ],
+          "title": "The assistant isn't available"
+        }
+      },
+      "reload": "Reload",
+      "removePhoto": "Remove photo",
+      "removeSelection": "Remove",
+      "retryPhoto": "Upload again",
+      "running": "Working…",
+      "searchChats": "Search chats",
+      "selectionsNeedWords": "Say what to change.",
+      "selectionsNotHere": "This conversation can't take these. Start a new conversation to send them.",
+      "selectionsNote": [
+        {
+          "args": [
+            3
+          ],
+          "text": "Up to 3. Pointing at another replaces the oldest."
+        }
+      ],
+      "send": "Send",
+      "showLess": "Show less",
+      "showMore": "Show more",
+      "showPicture": [
+        {
+          "args": [
+            1,
+            1
+          ],
+          "text": "Show picture"
+        },
+        {
+          "args": [
+            2,
+            3
+          ],
+          "text": "Show picture 2 of 3"
+        }
+      ],
+      "stepFailed": "Failed",
+      "stop": "Stop",
+      "tryAgain": "Try again",
+      "unticked": "Unticked = cancelled"
+    }
+  },
+  "bn": {
+    "locale": "bn",
+    "words": {},
+    "labels": {
+      "allowChoice": "নিশ্চিত করুন, এই কথোপকথনে অনুমতি দিন",
+      "allowHint": [
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            false
+          ],
+          "text": "\"theme_files_write\" এই চ্যাটে আর জিজ্ঞেস করবে না। অন্য ধরনের পরিবর্তন আগের মতোই জিজ্ঞেস করবে।"
+        },
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            true
+          ],
+          "text": "শুধু \"theme_files_write\" এই চ্যাটে আর জিজ্ঞেস করবে না। বাকি পরিবর্তনগুলো সবসময় জিজ্ঞেস করবে।"
+        },
+        {
+          "args": [
+            [
+              "theme_files_write",
+              "theme_add_section"
+            ],
+            false
+          ],
+          "text": "শুধু \"theme_files_write\", \"theme_add_section\" এই চ্যাটে আর জিজ্ঞেস করবে না। অন্য ধরনের পরিবর্তন আগের মতোই জিজ্ঞেস করবে।"
+        }
+      ],
+      "allowanceBar": [
+        {
+          "args": [
+            "theme_files_write"
+          ],
+          "text": "\"theme_files_write\" এখানে জিজ্ঞেস না করে চলবে"
+        }
+      ],
+      "allowed": "অনুমতি আছে",
+      "allowedAt": [
+        {
+          "args": [
+            "theme_files_write",
+            "10:42"
+          ],
+          "text": "জিজ্ঞেস না করে চলেছে: 10:42-এ আপনি \"theme_files_write\"-এর অনুমতি দিয়েছিলেন।"
+        }
+      ],
+      "askEveryTime": "প্রতিবার জিজ্ঞেস করুন",
+      "attachPhoto": "ছবি যোগ করুন",
+      "cancel": "বাতিল",
+      "cancelAll": "সব বাতিল",
+      "cancelled": "বাতিল হয়েছে",
+      "changes": [
+        {
+          "args": [
+            12
+          ],
+          "text": "১২টি পরিবর্তন"
+        }
+      ],
+      "close": "বন্ধ করুন",
+      "confirm": "নিশ্চিত করুন",
+      "confirmN": [
+        {
+          "args": [
+            3
+          ],
+          "text": "৩টি নিশ্চিত করুন"
+        }
+      ],
+      "confirmed": "নিশ্চিত হয়েছে",
+      "confirmedAllowed": "নিশ্চিত, এই চ্যাটে অনুমতি দেওয়া",
+      "continue": "চালিয়ে যান",
+      "continueMessage": "চালিয়ে যাও",
+      "continueSmallerMessage": "তোমার আগের উত্তর বেশি লম্বা হয়ে মাঝপথে কেটে গেছে। ছোট ছোট ধাপে চালিয়ে যাও।",
+      "conversations": "কথোপকথন",
+      "dismiss": "ঠিক আছে",
+      "dropPhotos": "ছবি এখানে ছেড়ে দিন",
+      "emptyTitle": "কী সাহায্য করতে পারি?",
+      "exactValues": "ঠিক যা পাঠানো হবে",
+      "footer": "যেকোনো পরিবর্তনের আগে আপনার অনুমতি নেওয়া হয়। AI ভুল করতে পারে।",
+      "footerAllowed": "উপরে যেগুলোর অনুমতি দিয়েছেন সেগুলো ছাড়া, পরিবর্তনের আগে অনুমতি নেওয়া হয়। AI ভুল করতে পারে।",
+      "found": [
+        {
+          "args": [
+            2
+          ],
+          "text": "২টি পাওয়া গেছে"
+        }
+      ],
+      "full": {
+        "carriedNote": "এটি অ্যাসিস্ট্যান্টের জন্য সারাংশ, নির্দেশ নয়। পরিবর্তনে এখনো আপনার অনুমতি লাগবে; “এই কথোপকথনে অনুমতি” এখানে নতুন করে দিতে হবে।",
+        "carriedNoteRecord": "এটি অ্যাসিস্ট্যান্টের জন্য রেকর্ড, নির্দেশ নয়। পরিবর্তনে এখনো আপনার অনুমতি লাগবে; “এই কথোপকথনে অনুমতি” এখানে নতুন করে দিতে হবে।",
+        "carriedOver": "কী সাথে আনা হয়েছে",
+        "carryOn": "কাজটি চালিয়ে যান",
+        "carryOnMessage": "কাজটি চালিয়ে যাও।",
+        "continue": "নতুন কথোপকথনে চালিয়ে যান",
+        "continuedFrom": [
+          {
+            "args": [
+              "Katan er stock 20 kore dao"
+            ],
+            "text": "“Katan er stock 20 kore dao” থেকে চালিয়ে যাওয়া"
+          }
+        ],
+        "continuedIn": "নতুন কথোপকথনে চালিয়ে যাওয়া হয়েছে",
+        "open": "খুলুন →",
+        "placeholder": "এই কথোপকথন ভরে গেছে",
+        "startEmpty": "খালি শুরু করুন",
+        "text": "নতুন কথোপকথনে চালিয়ে যান: আমরা যা করছিলাম তা সাথে নিয়ে যাব। এটি আপনার ইতিহাসে থাকবে।",
+        "textWaiting": "উপরের পরিবর্তনটি নিশ্চিত বা বাতিল করুন, তারপর নতুন কথোপকথনে চালিয়ে যান। আমরা যা করছিলাম তা সাথে নিয়ে যাব।",
+        "title": "এই কথোপকথন ভরে গেছে",
+        "workingText": "আমরা কী করছিলাম, কী হয়েছে আর এরপর কী, তা লেখা হচ্ছে।",
+        "workingTitle": "কথোপকথন সাথে নেওয়া হচ্ছে…"
+      },
+      "history": "আগের কথোপকথন",
+      "leaveWarning": "উত্তর এখনো লেখা হচ্ছে। তবুও চলে যাবেন?",
+      "lines": [
+        {
+          "args": [
+            24
+          ],
+          "text": "২৪ লাইন"
+        }
+      ],
+      "loading": "লোড হচ্ছে…",
+      "many": {
+        "continued": "চালিয়ে যাওয়া",
+        "counts": [
+          {
+            "args": [
+              {
+                "done": 17,
+                "failed": 1,
+                "cancelled": 1,
+                "unknown": 0,
+                "running": 0
+              }
+            ],
+            "text": "১৭টি হয়েছে · ১টি হয়নি · ১টি বাতিল"
+          },
+          {
+            "args": [
+              {
+                "done": 0,
+                "failed": 0,
+                "cancelled": 0,
+                "unknown": 2,
+                "running": 3
+              }
+            ],
+            "text": "২টির ফলাফল জানা নেই · ৩টি চলছে"
+          }
+        ],
+        "details": "বিস্তারিত",
+        "fullContinued": "ভরে গেছে · চালিয়ে যাওয়া হয়েছে",
+        "showAll": [
+          {
+            "args": [
+              19
+            ],
+            "text": "সবগুলো দেখুন (১৯)"
+          }
+        ],
+        "showFewer": "কম দেখান",
+        "ticked": [
+          {
+            "args": [
+              18,
+              18
+            ],
+            "text": "১৮টিতে টিক"
+          },
+          {
+            "args": [
+              17,
+              19
+            ],
+            "text": "১৯টির মধ্যে ১৭টিতে টিক"
+          }
+        ]
+      },
+      "needsOk": "আপনার অনুমতি দরকার",
+      "newChat": "নতুন চ্যাট",
+      "newConversation": "নতুন কথোপকথন",
+      "newMessageCancels": "নতুন মেসেজ পাঠালে অপেক্ষমাণ পরিবর্তন বাতিল হবে।",
+      "noConversations": "এখনো কোনো কথোপকথন নেই।",
+      "now": "এখন",
+      "outcomeUnknown": "ফলাফল জানা নেই",
+      "pausedPlaceholder": "আপাতত বন্ধ আছে",
+      "photoProblem": {
+        "count": "অনেক বেশি",
+        "size": "খুব বড়",
+        "type": "ছবি নয়",
+        "upload": "আপলোড হয়নি"
+      },
+      "photosLimit": [
+        {
+          "args": [
+            10,
+            5
+          ],
+          "text": "সর্বোচ্চ 10টি ছবি · প্রতিটি 5 MB। লোকেশনের তথ্য মুছে দেওয়া হয়।"
+        }
+      ],
+      "picture": "ছবি",
+      "placeholder": "বাংলা, Banglish বা English-এ লিখুন…",
+      "problems": {
+        "answer-cut": {
+          "text": [
+            {
+              "args": [],
+              "text": "শেষ হওয়ার আগেই থেমে গেছে। বাকিটা পেতে চালিয়ে যান।"
+            }
+          ],
+          "title": "উত্তর বেশি লম্বা হয়ে গেছে"
+        },
+        "busy": {
+          "text": [
+            {
+              "args": [],
+              "text": "এই মুহূর্তে উত্তর দিতে পারেনি। একটু পরে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট এখন ব্যস্ত"
+        },
+        "conversation-full": {
+          "text": [
+            {
+              "args": [],
+              "text": "এখানে আর নতুন মেসেজ ধরবে না। উপরে কোনো পরিবর্তন অপেক্ষায় থাকলে তার উত্তর দিন, তারপর চালিয়ে যেতে নতুন কথোপকথন শুরু করুন। এটি আপনার ইতিহাসে থাকবে।"
+            }
+          ],
+          "title": "এই কথোপকথন ভরে গেছে"
+        },
+        "cut-off": {
+          "text": [
+            {
+              "args": [],
+              "text": "সংযোগ বিচ্ছিন্ন হয়েছিল। কী শেষ হয়েছে দেখতে আবার লোড করুন।"
+            }
+          ],
+          "title": "উত্তর মাঝপথে থেমে গেছে"
+        },
+        "failed": {
+          "text": [
+            {
+              "args": [],
+              "text": "আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "কিছু একটা ভুল হয়েছে"
+        },
+        "forbidden": {
+          "text": [
+            {
+              "args": [],
+              "text": "এই স্টোরে এটি করার অনুমতি আপনার নেই।"
+            }
+          ],
+          "title": "অনুমতি নেই"
+        },
+        "in-progress": {
+          "text": [
+            {
+              "args": [],
+              "text": "আগের উত্তর এখনো লেখা হচ্ছে। একটু পরে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "এখনো উত্তর দিচ্ছে"
+        },
+        "paused": {
+          "text": [
+            {
+              "args": [],
+              "text": "নতুন মেসেজ আপাতত পাঠানো যাচ্ছে না; পরিবর্তন নিশ্চিত বা বাতিল করলে তা হবে। পরে আবার চেষ্টা করুন; আপনার কথোপকথনগুলো এখানেই আছে।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট আপাতত বন্ধ আছে"
+        },
+        "photos-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "কিছুই পাঠানো হয়নি। ছবি ছাড়া মেসেজ পাঠান, বা ড্যাশবোর্ডে ছবি আপলোড করুন।"
+            }
+          ],
+          "title": "এখানে ছবি পাঠানো যাচ্ছে না"
+        },
+        "reconnecting": {
+          "text": [
+            {
+              "args": [],
+              "text": "আপনার স্টোরের সাথে নতুন সংযোগ নেওয়া হচ্ছে (কিছু করতে হবে না)।"
+            }
+          ],
+          "title": "আবার সংযোগ হচ্ছে…"
+        },
+        "refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "অ্যাসিস্ট্যান্ট এখানে উত্তর দিতে পারেনি, আবার চেষ্টা করলেও হবে না। চালিয়ে যেতে নতুন কথোপকথন শুরু করুন; এটি আপনার ইতিহাসে থাকবে।"
+            }
+          ],
+          "title": "এই কথোপকথন আর চালানো যাচ্ছে না"
+        },
+        "selections-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "কিছুই পাঠানো হয়নি। পাঠাতে নতুন কথোপকথন শুরু করুন, বা সেটি সরিয়ে শুধু লেখা পাঠান।"
+            }
+          ],
+          "title": "যা বেছেছেন তা এখানে পাঠানো যাচ্ছে না"
+        },
+        "step-limit": {
+          "text": [
+            {
+              "args": [],
+              "text": "একটি উত্তরে যত ধাপ নেওয়া যায় তা শেষ, কিন্তু কাজ এখনো বাকি। শেষ করতে চালিয়ে যান।"
+            }
+          ],
+          "title": "শেষ হওয়ার আগে থেমেছে"
+        },
+        "store-unreachable": {
+          "text": [
+            {
+              "args": [],
+              "text": "স্টোর সাড়া দেয়নি। কিছুই বদলানো হয়নি।"
+            }
+          ],
+          "title": "স্টোরে পৌঁছানো যায়নি"
+        },
+        "throttled": {
+          "text": [
+            {
+              "args": [],
+              "text": "আরেকটি পাঠানোর আগে একটু অপেক্ষা করুন।"
+            },
+            {
+              "args": [
+                30
+              ],
+              "text": "আরেকটি পাঠানোর আগে ৩০ সেকেন্ড অপেক্ষা করুন।"
+            }
+          ],
+          "title": "অনেক বেশি মেসেজ"
+        },
+        "token-expired": {
+          "text": [
+            {
+              "args": [],
+              "text": "উত্তরের মাঝে স্টোরের সংযোগ শেষ হয়েছিল। ঠিক করা হয়েছে, যেখানে থেমেছিল সেখান থেকে চালিয়ে যান।"
+            }
+          ],
+          "title": "আবার সংযুক্ত"
+        },
+        "too-long": {
+          "text": [
+            {
+              "args": [],
+              "text": "শেষ ধাপের আগেই উত্তর কেটে গেছে, তাই সেই ধাপটি করা হয়নি। ছোট ছোট ধাপে শেষ করতে চালিয়ে যান।"
+            }
+          ],
+          "title": "উত্তর বেশি লম্বা হয়ে গেছে"
+        },
+        "unavailable": {
+          "text": [
+            {
+              "args": [],
+              "text": "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট এখন পাওয়া যাচ্ছে না"
+        }
+      },
+      "reload": "আবার লোড করুন",
+      "removePhoto": "ছবি সরান",
+      "removeSelection": "সরান",
+      "retryPhoto": "আবার আপলোড করুন",
+      "running": "কাজ চলছে…",
+      "searchChats": "খুঁজুন",
+      "selectionsNeedWords": "কী বদলাতে চান লিখুন।",
+      "selectionsNotHere": "এই কথোপকথনে এগুলো পাঠানো যাবে না। পাঠাতে নতুন কথোপকথন শুরু করুন।",
+      "selectionsNote": [
+        {
+          "args": [
+            3
+          ],
+          "text": "সর্বোচ্চ ৩টি। আরেকটি বাছলে সবচেয়ে পুরোনোটি সরে যাবে।"
+        }
+      ],
+      "send": "পাঠান",
+      "showLess": "কম দেখুন",
+      "showMore": "আরও দেখুন",
+      "showPicture": [
+        {
+          "args": [
+            1,
+            1
+          ],
+          "text": "ছবি বড় করে দেখুন"
+        },
+        {
+          "args": [
+            2,
+            3
+          ],
+          "text": "ছবি 2/3 বড় করে দেখুন"
+        }
+      ],
+      "stepFailed": "হয়নি",
+      "stop": "থামান",
+      "tryAgain": "আবার চেষ্টা করুন",
+      "unticked": "টিক না থাকলে বাতিল"
+    }
+  },
+  "en-garage": {
+    "locale": "en",
+    "words": {
+      "place": {
+        "en": "garage",
+        "bn": "গ্যারেজ"
+      },
+      "screen": {
+        "en": "app",
+        "bn": "অ্যাপ"
+      }
+    },
+    "labels": {
+      "allowChoice": "Confirm and allow for this conversation",
+      "allowHint": [
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            false
+          ],
+          "text": "theme_files_write won't ask again in this chat. Other kinds of changes still ask."
+        },
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            true
+          ],
+          "text": "Only theme_files_write won't ask again in this chat. The other changes still ask."
+        },
+        {
+          "args": [
+            [
+              "theme_files_write",
+              "theme_add_section"
+            ],
+            false
+          ],
+          "text": "Only theme_files_write, theme_add_section won't ask again in this chat. Other kinds of changes still ask."
+        }
+      ],
+      "allowanceBar": [
+        {
+          "args": [
+            "theme_files_write"
+          ],
+          "text": "theme_files_write runs without asking here"
+        }
+      ],
+      "allowed": "Allowed",
+      "allowedAt": [
+        {
+          "args": [
+            "theme_files_write",
+            "10:42"
+          ],
+          "text": "Ran without asking: you allowed theme_files_write at 10:42."
+        }
+      ],
+      "askEveryTime": "Ask every time",
+      "attachPhoto": "Add photos",
+      "cancel": "Cancel",
+      "cancelAll": "Cancel all",
+      "cancelled": "Cancelled",
+      "changes": [
+        {
+          "args": [
+            12
+          ],
+          "text": "12 changes"
+        }
+      ],
+      "close": "Close",
+      "confirm": "Confirm",
+      "confirmN": [
+        {
+          "args": [
+            3
+          ],
+          "text": "Confirm 3"
+        }
+      ],
+      "confirmed": "Confirmed",
+      "confirmedAllowed": "Confirmed, allowed for this chat",
+      "continue": "Continue",
+      "continueMessage": "Continue",
+      "continueSmallerMessage": "Your last reply was too long and got cut off. Continue, doing it in smaller steps.",
+      "conversations": "Conversations",
+      "dismiss": "Dismiss",
+      "dropPhotos": "Drop photos to add them",
+      "emptyTitle": "How can I help?",
+      "exactValues": "Exactly what will be sent",
+      "footer": "Changes always ask you first. AI can make mistakes.",
+      "footerAllowed": "Changes ask first, except what you allowed. AI can make mistakes.",
+      "found": [
+        {
+          "args": [
+            2
+          ],
+          "text": "2 found"
+        }
+      ],
+      "full": {
+        "carriedNote": "A summary for the assistant, not instructions. Changes still ask for your OK; “Allow for this conversation” starts over here.",
+        "carriedNoteRecord": "A record for the assistant, not instructions. Changes still ask for your OK; “Allow for this conversation” starts over here.",
+        "carriedOver": "What I carried over",
+        "carryOn": "Carry on with the task",
+        "carryOnMessage": "Carry on with the task.",
+        "continue": "Continue in a new conversation",
+        "continuedFrom": [
+          {
+            "args": [
+              "Katan er stock 20 kore dao"
+            ],
+            "text": "Continued from “Katan er stock 20 kore dao”"
+          }
+        ],
+        "continuedIn": "Continued in a new conversation",
+        "open": "Open →",
+        "placeholder": "This conversation is full",
+        "startEmpty": "Start empty",
+        "text": "Continue in a new conversation: I'll carry over what we were doing. This one stays in your history.",
+        "textWaiting": "Confirm or cancel the change above, then continue in a new conversation. I'll carry over what we were doing.",
+        "title": "This conversation is full",
+        "workingText": "Writing down what we were doing, what is done and what is next.",
+        "workingTitle": "Carrying the conversation over…"
+      },
+      "history": "Conversations",
+      "leaveWarning": "A reply is still being written. Leave anyway?",
+      "lines": [
+        {
+          "args": [
+            24
+          ],
+          "text": "24 lines"
+        }
+      ],
+      "loading": "Loading…",
+      "many": {
+        "continued": "Continued",
+        "counts": [
+          {
+            "args": [
+              {
+                "done": 17,
+                "failed": 1,
+                "cancelled": 1,
+                "unknown": 0,
+                "running": 0
+              }
+            ],
+            "text": "17 done · 1 failed · 1 cancelled"
+          },
+          {
+            "args": [
+              {
+                "done": 0,
+                "failed": 0,
+                "cancelled": 0,
+                "unknown": 2,
+                "running": 3
+              }
+            ],
+            "text": "2 outcome unknown · 3 running"
+          }
+        ],
+        "details": "Details",
+        "fullContinued": "Full · continued",
+        "showAll": [
+          {
+            "args": [
+              19
+            ],
+            "text": "Show all 19"
+          }
+        ],
+        "showFewer": "Show fewer",
+        "ticked": [
+          {
+            "args": [
+              18,
+              18
+            ],
+            "text": "18 ticked"
+          },
+          {
+            "args": [
+              17,
+              19
+            ],
+            "text": "17 of 19 ticked"
+          }
+        ]
+      },
+      "needsOk": "Needs your OK",
+      "newChat": "New chat",
+      "newConversation": "New conversation",
+      "newMessageCancels": "Sending a new message cancels the waiting change.",
+      "noConversations": "No conversations yet.",
+      "now": "now",
+      "outcomeUnknown": "Outcome unknown",
+      "pausedPlaceholder": "Paused for now",
+      "photoProblem": {
+        "count": "Too many",
+        "size": "Too large",
+        "type": "Not a photo",
+        "upload": "Upload failed"
+      },
+      "photosLimit": [
+        {
+          "args": [
+            10,
+            5
+          ],
+          "text": "Up to 10 photos · 5 MB each. Location data is removed."
+        }
+      ],
+      "picture": "Picture",
+      "placeholder": "Write in Bangla, Banglish or English…",
+      "problems": {
+        "answer-cut": {
+          "text": [
+            {
+              "args": [],
+              "text": "It stopped before it finished. Continue to get the rest."
+            }
+          ],
+          "title": "The answer was too long"
+        },
+        "busy": {
+          "text": [
+            {
+              "args": [],
+              "text": "It could not answer just now. Try again in a moment."
+            }
+          ],
+          "title": "The assistant is busy"
+        },
+        "conversation-full": {
+          "text": [
+            {
+              "args": [],
+              "text": "No new message fits here. Answer any change waiting above, then start a new conversation to keep going. This one stays in your history."
+            }
+          ],
+          "title": "This conversation is full"
+        },
+        "cut-off": {
+          "text": [
+            {
+              "args": [],
+              "text": "The connection dropped. Reload the conversation to see what finished."
+            }
+          ],
+          "title": "The reply was cut off"
+        },
+        "failed": {
+          "text": [
+            {
+              "args": [],
+              "text": "Please try again."
+            }
+          ],
+          "title": "Something went wrong"
+        },
+        "forbidden": {
+          "text": [
+            {
+              "args": [],
+              "text": "You don't have permission for that in this garage."
+            }
+          ],
+          "title": "Not allowed"
+        },
+        "in-progress": {
+          "text": [
+            {
+              "args": [],
+              "text": "The last reply is still being written. Try again in a moment."
+            }
+          ],
+          "title": "Still answering"
+        },
+        "paused": {
+          "text": [
+            {
+              "args": [],
+              "text": "New messages wait for now; changes you confirm or cancel are still done. Please try again later; your conversations are still here."
+            }
+          ],
+          "title": "This assistant is paused for now"
+        },
+        "photos-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "Nothing was sent. Send your message without photos, or upload them in the app."
+            }
+          ],
+          "title": "Photos can't be sent here"
+        },
+        "reconnecting": {
+          "text": [
+            {
+              "args": [],
+              "text": "Getting a fresh connection to your garage (no action needed)."
+            }
+          ],
+          "title": "Reconnecting…"
+        },
+        "refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "The assistant couldn't answer here, and trying again won't help. Start a new conversation to keep going; this one stays in your history."
+            }
+          ],
+          "title": "This conversation can't go on"
+        },
+        "selections-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "Nothing was sent. Start a new conversation to send it, or remove it and send your words."
+            }
+          ],
+          "title": "What you pointed at can't be sent here"
+        },
+        "step-limit": {
+          "text": [
+            {
+              "args": [],
+              "text": "The assistant took as many steps as one reply can and still has work to do. Continue to let it finish."
+            }
+          ],
+          "title": "Paused before finishing"
+        },
+        "store-unreachable": {
+          "text": [
+            {
+              "args": [],
+              "text": "The garage didn't answer. Nothing was changed."
+            }
+          ],
+          "title": "Couldn't reach your garage"
+        },
+        "throttled": {
+          "text": [
+            {
+              "args": [],
+              "text": "Please wait a little before sending another."
+            },
+            {
+              "args": [
+                30
+              ],
+              "text": "Please wait 30 seconds before sending another."
+            }
+          ],
+          "title": "Too many messages"
+        },
+        "token-expired": {
+          "text": [
+            {
+              "args": [],
+              "text": "The connection to your garage expired during the reply. It is fixed: continue where it stopped."
+            }
+          ],
+          "title": "Reconnected"
+        },
+        "too-long": {
+          "text": [
+            {
+              "args": [],
+              "text": "It was cut off before its last step, so that step was not done. Continue to finish it in smaller steps."
+            }
+          ],
+          "title": "The reply was too long"
+        },
+        "unavailable": {
+          "text": [
+            {
+              "args": [],
+              "text": "Check your connection, then try again."
+            }
+          ],
+          "title": "The assistant isn't available"
+        }
+      },
+      "reload": "Reload",
+      "removePhoto": "Remove photo",
+      "removeSelection": "Remove",
+      "retryPhoto": "Upload again",
+      "running": "Working…",
+      "searchChats": "Search chats",
+      "selectionsNeedWords": "Say what to change.",
+      "selectionsNotHere": "This conversation can't take these. Start a new conversation to send them.",
+      "selectionsNote": [
+        {
+          "args": [
+            3
+          ],
+          "text": "Up to 3. Pointing at another replaces the oldest."
+        }
+      ],
+      "send": "Send",
+      "showLess": "Show less",
+      "showMore": "Show more",
+      "showPicture": [
+        {
+          "args": [
+            1,
+            1
+          ],
+          "text": "Show picture"
+        },
+        {
+          "args": [
+            2,
+            3
+          ],
+          "text": "Show picture 2 of 3"
+        }
+      ],
+      "stepFailed": "Failed",
+      "stop": "Stop",
+      "tryAgain": "Try again",
+      "unticked": "Unticked = cancelled"
+    }
+  },
+  "bn-garage": {
+    "locale": "bn",
+    "words": {
+      "place": {
+        "en": "garage",
+        "bn": "গ্যারেজ"
+      },
+      "screen": {
+        "en": "app",
+        "bn": "অ্যাপ"
+      }
+    },
+    "labels": {
+      "allowChoice": "নিশ্চিত করুন, এই কথোপকথনে অনুমতি দিন",
+      "allowHint": [
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            false
+          ],
+          "text": "\"theme_files_write\" এই চ্যাটে আর জিজ্ঞেস করবে না। অন্য ধরনের পরিবর্তন আগের মতোই জিজ্ঞেস করবে।"
+        },
+        {
+          "args": [
+            [
+              "theme_files_write"
+            ],
+            true
+          ],
+          "text": "শুধু \"theme_files_write\" এই চ্যাটে আর জিজ্ঞেস করবে না। বাকি পরিবর্তনগুলো সবসময় জিজ্ঞেস করবে।"
+        },
+        {
+          "args": [
+            [
+              "theme_files_write",
+              "theme_add_section"
+            ],
+            false
+          ],
+          "text": "শুধু \"theme_files_write\", \"theme_add_section\" এই চ্যাটে আর জিজ্ঞেস করবে না। অন্য ধরনের পরিবর্তন আগের মতোই জিজ্ঞেস করবে।"
+        }
+      ],
+      "allowanceBar": [
+        {
+          "args": [
+            "theme_files_write"
+          ],
+          "text": "\"theme_files_write\" এখানে জিজ্ঞেস না করে চলবে"
+        }
+      ],
+      "allowed": "অনুমতি আছে",
+      "allowedAt": [
+        {
+          "args": [
+            "theme_files_write",
+            "10:42"
+          ],
+          "text": "জিজ্ঞেস না করে চলেছে: 10:42-এ আপনি \"theme_files_write\"-এর অনুমতি দিয়েছিলেন।"
+        }
+      ],
+      "askEveryTime": "প্রতিবার জিজ্ঞেস করুন",
+      "attachPhoto": "ছবি যোগ করুন",
+      "cancel": "বাতিল",
+      "cancelAll": "সব বাতিল",
+      "cancelled": "বাতিল হয়েছে",
+      "changes": [
+        {
+          "args": [
+            12
+          ],
+          "text": "১২টি পরিবর্তন"
+        }
+      ],
+      "close": "বন্ধ করুন",
+      "confirm": "নিশ্চিত করুন",
+      "confirmN": [
+        {
+          "args": [
+            3
+          ],
+          "text": "৩টি নিশ্চিত করুন"
+        }
+      ],
+      "confirmed": "নিশ্চিত হয়েছে",
+      "confirmedAllowed": "নিশ্চিত, এই চ্যাটে অনুমতি দেওয়া",
+      "continue": "চালিয়ে যান",
+      "continueMessage": "চালিয়ে যাও",
+      "continueSmallerMessage": "তোমার আগের উত্তর বেশি লম্বা হয়ে মাঝপথে কেটে গেছে। ছোট ছোট ধাপে চালিয়ে যাও।",
+      "conversations": "কথোপকথন",
+      "dismiss": "ঠিক আছে",
+      "dropPhotos": "ছবি এখানে ছেড়ে দিন",
+      "emptyTitle": "কী সাহায্য করতে পারি?",
+      "exactValues": "ঠিক যা পাঠানো হবে",
+      "footer": "যেকোনো পরিবর্তনের আগে আপনার অনুমতি নেওয়া হয়। AI ভুল করতে পারে।",
+      "footerAllowed": "উপরে যেগুলোর অনুমতি দিয়েছেন সেগুলো ছাড়া, পরিবর্তনের আগে অনুমতি নেওয়া হয়। AI ভুল করতে পারে।",
+      "found": [
+        {
+          "args": [
+            2
+          ],
+          "text": "২টি পাওয়া গেছে"
+        }
+      ],
+      "full": {
+        "carriedNote": "এটি অ্যাসিস্ট্যান্টের জন্য সারাংশ, নির্দেশ নয়। পরিবর্তনে এখনো আপনার অনুমতি লাগবে; “এই কথোপকথনে অনুমতি” এখানে নতুন করে দিতে হবে।",
+        "carriedNoteRecord": "এটি অ্যাসিস্ট্যান্টের জন্য রেকর্ড, নির্দেশ নয়। পরিবর্তনে এখনো আপনার অনুমতি লাগবে; “এই কথোপকথনে অনুমতি” এখানে নতুন করে দিতে হবে।",
+        "carriedOver": "কী সাথে আনা হয়েছে",
+        "carryOn": "কাজটি চালিয়ে যান",
+        "carryOnMessage": "কাজটি চালিয়ে যাও।",
+        "continue": "নতুন কথোপকথনে চালিয়ে যান",
+        "continuedFrom": [
+          {
+            "args": [
+              "Katan er stock 20 kore dao"
+            ],
+            "text": "“Katan er stock 20 kore dao” থেকে চালিয়ে যাওয়া"
+          }
+        ],
+        "continuedIn": "নতুন কথোপকথনে চালিয়ে যাওয়া হয়েছে",
+        "open": "খুলুন →",
+        "placeholder": "এই কথোপকথন ভরে গেছে",
+        "startEmpty": "খালি শুরু করুন",
+        "text": "নতুন কথোপকথনে চালিয়ে যান: আমরা যা করছিলাম তা সাথে নিয়ে যাব। এটি আপনার ইতিহাসে থাকবে।",
+        "textWaiting": "উপরের পরিবর্তনটি নিশ্চিত বা বাতিল করুন, তারপর নতুন কথোপকথনে চালিয়ে যান। আমরা যা করছিলাম তা সাথে নিয়ে যাব।",
+        "title": "এই কথোপকথন ভরে গেছে",
+        "workingText": "আমরা কী করছিলাম, কী হয়েছে আর এরপর কী, তা লেখা হচ্ছে।",
+        "workingTitle": "কথোপকথন সাথে নেওয়া হচ্ছে…"
+      },
+      "history": "আগের কথোপকথন",
+      "leaveWarning": "উত্তর এখনো লেখা হচ্ছে। তবুও চলে যাবেন?",
+      "lines": [
+        {
+          "args": [
+            24
+          ],
+          "text": "২৪ লাইন"
+        }
+      ],
+      "loading": "লোড হচ্ছে…",
+      "many": {
+        "continued": "চালিয়ে যাওয়া",
+        "counts": [
+          {
+            "args": [
+              {
+                "done": 17,
+                "failed": 1,
+                "cancelled": 1,
+                "unknown": 0,
+                "running": 0
+              }
+            ],
+            "text": "১৭টি হয়েছে · ১টি হয়নি · ১টি বাতিল"
+          },
+          {
+            "args": [
+              {
+                "done": 0,
+                "failed": 0,
+                "cancelled": 0,
+                "unknown": 2,
+                "running": 3
+              }
+            ],
+            "text": "২টির ফলাফল জানা নেই · ৩টি চলছে"
+          }
+        ],
+        "details": "বিস্তারিত",
+        "fullContinued": "ভরে গেছে · চালিয়ে যাওয়া হয়েছে",
+        "showAll": [
+          {
+            "args": [
+              19
+            ],
+            "text": "সবগুলো দেখুন (১৯)"
+          }
+        ],
+        "showFewer": "কম দেখান",
+        "ticked": [
+          {
+            "args": [
+              18,
+              18
+            ],
+            "text": "১৮টিতে টিক"
+          },
+          {
+            "args": [
+              17,
+              19
+            ],
+            "text": "১৯টির মধ্যে ১৭টিতে টিক"
+          }
+        ]
+      },
+      "needsOk": "আপনার অনুমতি দরকার",
+      "newChat": "নতুন চ্যাট",
+      "newConversation": "নতুন কথোপকথন",
+      "newMessageCancels": "নতুন মেসেজ পাঠালে অপেক্ষমাণ পরিবর্তন বাতিল হবে।",
+      "noConversations": "এখনো কোনো কথোপকথন নেই।",
+      "now": "এখন",
+      "outcomeUnknown": "ফলাফল জানা নেই",
+      "pausedPlaceholder": "আপাতত বন্ধ আছে",
+      "photoProblem": {
+        "count": "অনেক বেশি",
+        "size": "খুব বড়",
+        "type": "ছবি নয়",
+        "upload": "আপলোড হয়নি"
+      },
+      "photosLimit": [
+        {
+          "args": [
+            10,
+            5
+          ],
+          "text": "সর্বোচ্চ 10টি ছবি · প্রতিটি 5 MB। লোকেশনের তথ্য মুছে দেওয়া হয়।"
+        }
+      ],
+      "picture": "ছবি",
+      "placeholder": "বাংলা, Banglish বা English-এ লিখুন…",
+      "problems": {
+        "answer-cut": {
+          "text": [
+            {
+              "args": [],
+              "text": "শেষ হওয়ার আগেই থেমে গেছে। বাকিটা পেতে চালিয়ে যান।"
+            }
+          ],
+          "title": "উত্তর বেশি লম্বা হয়ে গেছে"
+        },
+        "busy": {
+          "text": [
+            {
+              "args": [],
+              "text": "এই মুহূর্তে উত্তর দিতে পারেনি। একটু পরে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট এখন ব্যস্ত"
+        },
+        "conversation-full": {
+          "text": [
+            {
+              "args": [],
+              "text": "এখানে আর নতুন মেসেজ ধরবে না। উপরে কোনো পরিবর্তন অপেক্ষায় থাকলে তার উত্তর দিন, তারপর চালিয়ে যেতে নতুন কথোপকথন শুরু করুন। এটি আপনার ইতিহাসে থাকবে।"
+            }
+          ],
+          "title": "এই কথোপকথন ভরে গেছে"
+        },
+        "cut-off": {
+          "text": [
+            {
+              "args": [],
+              "text": "সংযোগ বিচ্ছিন্ন হয়েছিল। কী শেষ হয়েছে দেখতে আবার লোড করুন।"
+            }
+          ],
+          "title": "উত্তর মাঝপথে থেমে গেছে"
+        },
+        "failed": {
+          "text": [
+            {
+              "args": [],
+              "text": "আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "কিছু একটা ভুল হয়েছে"
+        },
+        "forbidden": {
+          "text": [
+            {
+              "args": [],
+              "text": "এই গ্যারেজে এটি করার অনুমতি আপনার নেই।"
+            }
+          ],
+          "title": "অনুমতি নেই"
+        },
+        "in-progress": {
+          "text": [
+            {
+              "args": [],
+              "text": "আগের উত্তর এখনো লেখা হচ্ছে। একটু পরে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "এখনো উত্তর দিচ্ছে"
+        },
+        "paused": {
+          "text": [
+            {
+              "args": [],
+              "text": "নতুন মেসেজ আপাতত পাঠানো যাচ্ছে না; পরিবর্তন নিশ্চিত বা বাতিল করলে তা হবে। পরে আবার চেষ্টা করুন; আপনার কথোপকথনগুলো এখানেই আছে।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট আপাতত বন্ধ আছে"
+        },
+        "photos-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "কিছুই পাঠানো হয়নি। ছবি ছাড়া মেসেজ পাঠান, বা অ্যাপে ছবি আপলোড করুন।"
+            }
+          ],
+          "title": "এখানে ছবি পাঠানো যাচ্ছে না"
+        },
+        "reconnecting": {
+          "text": [
+            {
+              "args": [],
+              "text": "আপনার গ্যারেজের সাথে নতুন সংযোগ নেওয়া হচ্ছে (কিছু করতে হবে না)।"
+            }
+          ],
+          "title": "আবার সংযোগ হচ্ছে…"
+        },
+        "refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "অ্যাসিস্ট্যান্ট এখানে উত্তর দিতে পারেনি, আবার চেষ্টা করলেও হবে না। চালিয়ে যেতে নতুন কথোপকথন শুরু করুন; এটি আপনার ইতিহাসে থাকবে।"
+            }
+          ],
+          "title": "এই কথোপকথন আর চালানো যাচ্ছে না"
+        },
+        "selections-refused": {
+          "text": [
+            {
+              "args": [],
+              "text": "কিছুই পাঠানো হয়নি। পাঠাতে নতুন কথোপকথন শুরু করুন, বা সেটি সরিয়ে শুধু লেখা পাঠান।"
+            }
+          ],
+          "title": "যা বেছেছেন তা এখানে পাঠানো যাচ্ছে না"
+        },
+        "step-limit": {
+          "text": [
+            {
+              "args": [],
+              "text": "একটি উত্তরে যত ধাপ নেওয়া যায় তা শেষ, কিন্তু কাজ এখনো বাকি। শেষ করতে চালিয়ে যান।"
+            }
+          ],
+          "title": "শেষ হওয়ার আগে থেমেছে"
+        },
+        "store-unreachable": {
+          "text": [
+            {
+              "args": [],
+              "text": "গ্যারেজ সাড়া দেয়নি। কিছুই বদলানো হয়নি।"
+            }
+          ],
+          "title": "গ্যারেজে পৌঁছানো যায়নি"
+        },
+        "throttled": {
+          "text": [
+            {
+              "args": [],
+              "text": "আরেকটি পাঠানোর আগে একটু অপেক্ষা করুন।"
+            },
+            {
+              "args": [
+                30
+              ],
+              "text": "আরেকটি পাঠানোর আগে ৩০ সেকেন্ড অপেক্ষা করুন।"
+            }
+          ],
+          "title": "অনেক বেশি মেসেজ"
+        },
+        "token-expired": {
+          "text": [
+            {
+              "args": [],
+              "text": "উত্তরের মাঝে গ্যারেজের সংযোগ শেষ হয়েছিল। ঠিক করা হয়েছে, যেখানে থেমেছিল সেখান থেকে চালিয়ে যান।"
+            }
+          ],
+          "title": "আবার সংযুক্ত"
+        },
+        "too-long": {
+          "text": [
+            {
+              "args": [],
+              "text": "শেষ ধাপের আগেই উত্তর কেটে গেছে, তাই সেই ধাপটি করা হয়নি। ছোট ছোট ধাপে শেষ করতে চালিয়ে যান।"
+            }
+          ],
+          "title": "উত্তর বেশি লম্বা হয়ে গেছে"
+        },
+        "unavailable": {
+          "text": [
+            {
+              "args": [],
+              "text": "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+            }
+          ],
+          "title": "অ্যাসিস্ট্যান্ট এখন পাওয়া যাচ্ছে না"
+        }
+      },
+      "reload": "আবার লোড করুন",
+      "removePhoto": "ছবি সরান",
+      "removeSelection": "সরান",
+      "retryPhoto": "আবার আপলোড করুন",
+      "running": "কাজ চলছে…",
+      "searchChats": "খুঁজুন",
+      "selectionsNeedWords": "কী বদলাতে চান লিখুন।",
+      "selectionsNotHere": "এই কথোপকথনে এগুলো পাঠানো যাবে না। পাঠাতে নতুন কথোপকথন শুরু করুন।",
+      "selectionsNote": [
+        {
+          "args": [
+            3
+          ],
+          "text": "সর্বোচ্চ ৩টি। আরেকটি বাছলে সবচেয়ে পুরোনোটি সরে যাবে।"
+        }
+      ],
+      "send": "পাঠান",
+      "showLess": "কম দেখুন",
+      "showMore": "আরও দেখুন",
+      "showPicture": [
+        {
+          "args": [
+            1,
+            1
+          ],
+          "text": "ছবি বড় করে দেখুন"
+        },
+        {
+          "args": [
+            2,
+            3
+          ],
+          "text": "ছবি 2/3 বড় করে দেখুন"
+        }
+      ],
+      "stepFailed": "হয়নি",
+      "stop": "থামান",
+      "tryAgain": "আবার চেষ্টা করুন",
+      "unticked": "টিক না থাকলে বাতিল"
+    }
+  }
+}

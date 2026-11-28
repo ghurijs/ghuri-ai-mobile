@@ -1,0 +1,94 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "orders?",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "token-expired.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "orders?"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "products_list",
+            "state": "done",
+            "title": "List products",
+            "input": {},
+            "output": {
+              "count": 0,
+              "results": []
+            }
+          },
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-2",
+            "toolName": "orders_summary",
+            "state": "error",
+            "input": {},
+            "errorText": ""
+          },
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "I could not reach your store."
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "token-expired"
+    },
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "ok",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 3,
+        "inputTokens": 3000,
+        "outputTokens": 150,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000375000"
+      },
+      "userTokenExpired": true
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "hi",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "answers.json#turn-in-progress"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": null,
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "hi"
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "in-progress"
+    },
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

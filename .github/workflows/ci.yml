@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Daily, so a change in Ghuri AI's contract shows up here within a day.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm-android:
+    name: JVM tests, Android tests and compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: JVM tests (contract replay, labels, SSE, client, photos flow)
+        run: ./gradlew :chat:jvmTest --console=plain
+      - name: Android unit tests (photo preparer on real bitmaps) and release compile
+        run: ./gradlew :chat:testDebugUnitTest :chat:compileReleaseKotlinAndroid --console=plain
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jvm-android-reports
+          path: chat/build/reports/tests/
+
+  ios:
+    name: iOS simulator tests
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Pick a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, list_ in sorted(devices.items(), reverse=True):
+              if "iOS" in runtime:
+                  for d in list_:
+                      if d["name"].startswith("iPhone"):
+                          print(d["udid"]); sys.exit(0)
+          sys.exit(1)')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: iOS simulator tests (SSE, markdown, handover, photo preparer)
+        run: ./gradlew :chat:iosSimulatorArm64Test :chat:compileKotlinIosArm64 -PiosSimulator=${{ steps.sim.outputs.udid }} --console=plain
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-reports
+          path: chat/build/reports/tests/
+
+  contract:
+    name: Contract is up to date with ghuri-ai
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Reading the private ghurijs/ghuri-ai needs a token with Contents: read on that repository, in the secret
+    # GHURI_AI_CONTRACT_TOKEN. Until it exists, this job skips its check (and passes) with a notice.
+    env:
+      CONTRACT_TOKEN: ${{ secrets.GHURI_AI_CONTRACT_TOKEN }}
+    steps:
+      - name: No access to ghuri-ai yet
+        if: env.CONTRACT_TOKEN == ''
+        run: echo "::notice title=Contract check skipped::The secret GHURI_AI_CONTRACT_TOKEN is not set, so ghurijs/ghuri-ai cannot be read. The contract copy was not checked."
+      - uses: actions/checkout@v4
+        if: env.CONTRACT_TOKEN != ''
+      - uses: actions/checkout@v4
+        if: env.CONTRACT_TOKEN != ''
+        with:
+          repository: ghurijs/ghuri-ai
+          ref: master
+          token: ${{ env.CONTRACT_TOKEN }}
+          path: ghuri-ai
+          sparse-checkout: widget/test/fixtures
+          persist-credentials: false
+      - name: Compare contract/ with ghuri-ai's widget/test/fixtures
+        if: env.CONTRACT_TOKEN != ''
+        run: scripts/check-contract.sh ghuri-ai
