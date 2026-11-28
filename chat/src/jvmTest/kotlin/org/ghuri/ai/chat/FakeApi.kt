@@ -38,6 +38,7 @@ data class Seen(
     val body: String?,
     val accept: String?,
     val timeouts: io.ktor.client.plugins.HttpTimeoutConfig?,
+    val contentType: String? = null,
 )
 
 /** One answer: a status, headers, and a body (streamed in small pieces, as a real network splits it). */
@@ -93,6 +94,7 @@ class FakeApi {
                     body = body,
                     accept = request.headers[HttpHeaders.Accept],
                     timeouts = request.getCapabilityOrNull(io.ktor.client.plugins.HttpTimeoutCapability),
+                    contentType = request.body.contentType?.toString(),
                 ),
             )
             val i = routes.indexOfFirst { r ->

@@ -85,6 +85,33 @@ public fun interface Closeable {
     public fun close()
 }
 
+/** A watch's collector: a child of the chat's own scope, so [GhuriChat.close] ends it too. */
+internal class WatchHandle(val job: Job) : Closeable {
+    override fun close() {
+        job.cancel()
+    }
+}
+
+/** Hosts that may be reached over plain http, for development (the Android emulator reaches its computer at 10.0.2.2). */
+private val LOOPBACK = setOf("localhost", "127.0.0.1", "10.0.2.2", "[::1]", "::1")
+
+/**
+ * The API URL without its trailing slashes. Only `https://`, except loopback hosts for development: the session token
+ * never crosses a network in clear text.
+ */
+internal fun checkedApiUrl(apiUrl: String): String {
+    val url = apiUrl.trim().trimEnd('/')
+    val match = Regex("^([A-Za-z][A-Za-z0-9+.-]*)://(\\[[^\\]]*\\]|[^/:?#@]*)", RegexOption.IGNORE_CASE).find(url)
+        ?: throw IllegalArgumentException("apiUrl must be an https URL, e.g. https://ai.ghuri.org")
+    val scheme = match.groupValues[1].lowercase()
+    val host = match.groupValues[2].lowercase()
+    require(host.isNotEmpty() && !url.contains('@')) { "apiUrl must be an https URL without credentials" }
+    require(scheme == "https" || (scheme == "http" && host in LOOPBACK)) {
+        "apiUrl must be https:// (plain http only for localhost, 127.0.0.1, 10.0.2.2 or [::1])"
+    }
+    return url
+}
+
 /** A request answered with an error status, kept so the caller can turn it into a [Problem]. */
 internal class HttpError(
     val status: Int,
@@ -234,7 +261,7 @@ public class GhuriChat internal constructor(
     public constructor(config: GhuriChatConfig, sessions: SessionProvider, photos: PhotoUploader? = null) :
         this(config, sessions, photos, null, ::nowMs, null, Dispatchers.Default, AUTO_RELOAD_DELAYS_MS)
 
-    private val opts = config.copy(apiUrl = config.apiUrl.trimEnd('/'))
+    private val opts = config.copy(apiUrl = checkedApiUrl(config.apiUrl))
 
     /** The chat's words for [GhuriChatConfig.locale], with the product's words and overrides. */
     public val labels: Labels = labelsFor(config.locale, config.words, config.labels)
@@ -248,6 +275,9 @@ public class GhuriChat internal constructor(
 
     private fun io.ktor.client.HttpClientConfig<*>.setup() {
         expectSuccess = false
+        // Ghuri AI's API never redirects, and a redirect must not carry the session token anywhere: a 3xx is an error
+        // like any other status. (The OkHttp and Darwin engines leave redirects to this setting.)
+        followRedirects = false
         install(HttpTimeout) {
             connectTimeoutMillis = Timeouts.CONNECT_MS
             socketTimeoutMillis = Timeouts.IDLE_READ_MS
@@ -298,18 +328,14 @@ public class GhuriChat internal constructor(
 
     /**
      * For Swift without SKIE: [block] gets every state (the current one first), on the main thread on iOS. Close the
-     * result to stop.
+     * result to stop; closing the chat stops every watch too.
      */
-    public fun watch(block: (ChatState) -> Unit): Closeable {
-        val job = CoroutineScope(watchDispatcher()).launch { state.collect { block(it) } }
-        return Closeable { job.cancel() }
-    }
+    public fun watch(block: (ChatState) -> Unit): Closeable =
+        WatchHandle(scope.launch(watchDispatcher()) { state.collect { block(it) } })
 
-    /** For Swift without SKIE: [block] gets every event. Close the result to stop. */
-    public fun watchEvents(block: (ChatEvent) -> Unit): Closeable {
-        val job = CoroutineScope(watchDispatcher()).launch { _events.collect { block(it) } }
-        return Closeable { job.cancel() }
-    }
+    /** For Swift without SKIE: [block] gets every event. Close the result (or the chat) to stop. */
+    public fun watchEvents(block: (ChatEvent) -> Unit): Closeable =
+        WatchHandle(scope.launch(watchDispatcher()) { _events.collect { block(it) } })
 
     private fun changed(patch: MState.() -> Unit = {}) {
         st.patch()
