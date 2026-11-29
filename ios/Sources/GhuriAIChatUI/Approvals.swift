@@ -25,6 +25,7 @@ struct ApprovalsCard: View {
         .background(shape.fill(style.colors.card))
         .overlay(shape.strokeBorder(.tint.opacity(0.35), lineWidth: 1))
         .clipShape(shape)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(GhuriChatIdentifiers.confirmCard)
     }
 }

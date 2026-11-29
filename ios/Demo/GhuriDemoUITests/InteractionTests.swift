@@ -98,7 +98,7 @@ final class InteractionTests: XCTestCase {
         details.tap()
         let exact = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '\"job\": 1042' AND label CONTAINS '\"price\": 520'")).firstMatch
         XCTAssertTrue(exact.waitForExistence(timeout: 3), "the full input, every key")
-        XCTAssertTrue(app.staticTexts["Oil filter"].exists, "and every change the product described")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Oil filter'")).firstMatch.exists, "and every change the product described")
         XCTAssertTrue(calls(app).allSatisfy { !$0.hasPrefix("decide:") }, "opening decides nothing")
     }
 

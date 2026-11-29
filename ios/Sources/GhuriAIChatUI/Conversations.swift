@@ -91,6 +91,7 @@ public struct GhuriConversationList: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(GhuriChatIdentifiers.conversations)
         .navigationTitle(labels.conversations)
         .navigationBarTitleDisplayMode(.large)

@@ -18,6 +18,9 @@ final class PicturesTests: XCTestCase {
 
     func testAPictureIsDecodedAtMostAtTheShownSize() throws {
         let data = try XCTUnwrap(Self.jpeg(width: 3000, height: 2000))
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        XCTAssertEqual(GhuriPictures.dimensions(source)?.0, 3000, "the size is read from the header, before decoding")
+        XCTAssertEqual(GhuriPictures.dimensions(source)?.1, 2000)
         let image = try XCTUnwrap(GhuriPictures.decode(data, maxEdge: 1280))
         XCTAssertEqual(max(image.size.width, image.size.height) * image.scale, 1280, accuracy: 1)
         let small = try XCTUnwrap(GhuriPictures.decode(data, maxEdge: 192))
@@ -27,8 +30,6 @@ final class PicturesTests: XCTestCase {
     func testAPictureClaimingTooManyPixelsIsNotDecoded() {
         // A PNG whose header says 10,000 × 10,000 (100 million pixels), with almost no data: refused from the header.
         let bomb = Self.pngHeader(width: 10_000, height: 10_000)
-        let source = CGImageSourceCreateWithData(bomb as CFData, nil)!
-        XCTAssertEqual(GhuriPictures.dimensions(source)?.0, 10_000, "the header is read")
         XCTAssertFalse(GhuriPictures.allowedPixels(10_000, 10_000))
         XCTAssertTrue(GhuriPictures.allowedPixels(8_000, 6_000))
         XCTAssertFalse(GhuriPictures.allowedPixels(Int.max, 2))

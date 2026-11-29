@@ -190,6 +190,7 @@ struct FullCard: View {
             }
             .buttonStyle(FilledButtonStyle(prominent: false))
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(GhuriChatIdentifiers.full)
     }
 }

@@ -299,6 +299,7 @@ private struct ConversationView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier(GhuriChatIdentifiers.messages)
             .onAppear { proxy.scrollTo(bottomID, anchor: .bottom) }
             .onChange(of: [state.messages.count, lastLength, state.pendingApprovals.count]) { _ in
