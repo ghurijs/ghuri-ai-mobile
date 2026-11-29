@@ -1,0 +1,53 @@
+name: Release to Maven Central
+
+# Uploads org.ghuri:ai-chat and org.ghuri:ai-chat-compose to the Central Portal as one deployment, signed. It does NOT
+# publish them: the deployment waits in https://central.sonatype.com/publishing/deployments until someone presses
+# "Publish" there (docs/releasing.md). Runs only by hand or for a v* tag, never on a push or a pull request.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Upload a signed deployment to the Central Portal
+    # macOS: the iOS klibs (ai-chat-iosarm64, ai-chat-iossimulatorarm64) are built only there.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: The tag and VERSION_NAME agree, and the version is a release
+        run: |
+          version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          echo "Version: $version"
+          case "$version" in *-SNAPSHOT) echo "::error::VERSION_NAME is a SNAPSHOT"; exit 1;; esac
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match VERSION_NAME $version (expected v$version)"; exit 1
+          fi
+      - name: Dry run first (to build/local-repo, unsigned), and check it
+        run: |
+          scripts/retry.sh ./gradlew publishAllPublicationsToLocalRepoRepository --console=plain
+          scripts/check-local-repo.sh
+      - name: Upload to the Central Portal (waits for a manual Publish)
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+        # publishToMavenCentral, not publishAndReleaseToMavenCentral: the release itself is the click in the portal.
+        # --no-configuration-cache: the cache would store the secrets on disk.
+        run: ./gradlew publishToMavenCentral --no-configuration-cache --console=plain

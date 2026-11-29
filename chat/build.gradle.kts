@@ -1,10 +1,12 @@
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.KotlinMultiplatform
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.kotlinSerialization)
-    `maven-publish`
+    alias(libs.plugins.mavenPublish)
 }
 
 group = providers.gradleProperty("GROUP").get()
@@ -17,19 +19,18 @@ kotlin {
         optIn.add("kotlin.time.ExperimentalTime")
     }
 
-    // The Maven artifacts are org.ghuri:ai-chat (the root) and ai-chat-android, ai-chat-jvm, ai-chat-iosarm64, …
+    // The Maven artifacts are org.ghuri:ai-chat (the root, POM_ARTIFACT_ID in gradle.properties) and, from it,
+    // ai-chat-android, ai-chat-jvm, ai-chat-iosarm64 and ai-chat-iossimulatorarm64.
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         publishLibraryVariants("release")
-        mavenPublication { artifactId = "ai-chat-android" }
     }
     // For fast tests; also lets a JVM backend or tool use the core.
     jvm {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-        mavenPublication { artifactId = "ai-chat-jvm" }
     }
-    iosArm64 { mavenPublication { artifactId = "ai-chat-iosarm64" } }
-    iosSimulatorArm64 { mavenPublication { artifactId = "ai-chat-iossimulatorarm64" } }
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
@@ -81,21 +82,8 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.layout.projectDirectory.dir("contract"))
 }
 
-// publishToMavenLocal only, until the first release (docs/mobile-client.md, phase 4): no Maven Central, no signing.
-publishing {
-    publications.withType<MavenPublication>().configureEach {
-        if (name == "kotlinMultiplatform") artifactId = "ai-chat"
-        pom {
-            name.set("Ghuri AI chat")
-            description.set("The Ghuri AI chat core for Kotlin Multiplatform apps: state, API calls, stream parser, labels.")
-            url.set("https://github.com/ghurijs/ghuri-ai-mobile")
-            licenses {
-                license {
-                    name.set("Apache-2.0")
-                    url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                }
-            }
-            scm { url.set("https://github.com/ghurijs/ghuri-ai-mobile") }
-        }
-    }
+// Maven Central: every target's publication with its sources jar and an empty javadoc jar (Central accepts a placeholder;
+// the API docs are the README and the KDoc in the sources jar). The rest is in the root build.gradle.kts.
+mavenPublishing {
+    configure(KotlinMultiplatform(javadocJar = JavadocJar.Empty(), sourcesJar = true))
 }

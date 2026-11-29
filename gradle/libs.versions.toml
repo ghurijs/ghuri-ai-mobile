@@ -18,6 +18,9 @@ androidxTestCore = "1.6.1"
 androidxTestJunit = "1.2.1"
 # Screenshots of the Compose screens on the JVM (Robolectric native graphics).
 roborazzi = "1.43.1"
+# Maven Central (Central Portal) publishing. 0.35.0 is the newest that works with Gradle 8.14, AGP 8.9 and Kotlin 2.1;
+# 0.36.0 and later need Gradle 9, AGP 8.13 and Kotlin 2.2.
+mavenPublish = "0.35.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -56,3 +59,4 @@ androidApplication = { id = "com.android.application", version.ref = "agp" }
 kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlinCompose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
