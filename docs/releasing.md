@@ -97,7 +97,19 @@ file in the repository, or on a command line that is logged (`-P…`).
    gh secret set MAVEN_CENTRAL_PASSWORD -R ghurijs/ghuri-ai-mobile
    ```
 
-   (The last three ask for the value.) Optionally, put the four secrets in a GitHub **environment** with required
+   (The last three ask for the value.)
+
+   **The form of `SIGNING_KEY`:** the whole output of `gpg --armor --export-secret-keys KEYID`, exactly as gpg prints
+   it: from `-----BEGIN PGP PRIVATE KEY BLOCK-----` to `-----END PGP PRIVATE KEY BLOCK-----`, line breaks kept. The
+   command above stores exactly that. Gradle (8.14, `BaseInMemoryPgpSignatoryProvider`) hands the text to Bouncy
+   Castle's `PGPUtil.getDecoderStream`, which reads an armoured block. Do not join the block into one line: an armoured
+   block without its line breaks cannot be read. (The plugin's code comments also describe an older single-line
+   form, with the first line and the last two lines removed and the breaks taken out. Do not use it here: one form,
+   the one gpg prints, is simpler to check.) The same holds for the DevVault copy and for
+   `ORG_GRADLE_PROJECT_signingInMemoryKey` on a Mac (`"$(gpg --armor --export-secret-keys KEYID)"`, in quotes, keeps
+   the breaks).
+
+   Optionally, put the four secrets in a GitHub **environment** with required
    reviewers and add `environment:` to `.github/workflows/release.yml`, so even a pushed tag waits for an approval.
 
 ## Each release
@@ -132,8 +144,8 @@ also works, into `~/.m2`.)
 git tag -a v0.1.0 -m "0.1.0" && git push origin v0.1.0
 ```
 
-The workflow "Release to Maven Central" (`.github/workflows/release.yml`, macOS) checks that the tag is `v` +
-`VERSION_NAME`, runs the dry run, then runs `./gradlew publishToMavenCentral` with the four secrets. Run by hand
+The workflow "Release to Maven Central" (`.github/workflows/release.yml`, macOS) checks that the commit is on `main`, that
+all four secrets are set, and that the tag is `v` + `VERSION_NAME`, runs the dry run, then runs `./gradlew publishToMavenCentral` with the four secrets. Run by hand
 (Actions › Release to Maven Central › Run workflow, on `main`), it does the same without the tag check. The tag also
 releases the Swift package (below), so push it only for a commit you mean to release.
 
