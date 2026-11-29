@@ -2,7 +2,12 @@
 # Checks the dry-run publication in build/local-repo (from `./gradlew publishAllPublicationsToLocalRepoRepository`):
 # every artifact Maven Central needs is there, the POMs have the fields Central requires, and ai-chat-compose depends
 # on org.ghuri:ai-chat by coordinate. Prints what it found; fails on the first missing piece.
+#
+#   scripts/check-local-repo.sh            the unsigned dry run
+#   scripts/check-local-repo.sh --signed   also: a .asc signature beside every file (from a publish with a signing key)
 set -euo pipefail
+signed=false
+[ "${1:-}" = "--signed" ] && signed=true
 version=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
 repo=build/local-repo/org/ghuri
 fail() { echo "::error::$1"; exit 1; }
@@ -17,11 +22,17 @@ check() {
     [ -s "$f" ] || fail "missing $f"
     [ -s "$f.md5" ] && [ -s "$f.sha1" ] || fail "missing checksums for $f"
   done
+  if $signed; then
+    for f in "$dir"/*; do
+      case "$f" in *.md5|*.sha1|*.sha256|*.sha512|*.asc) continue;; esac
+      [ -s "$f.asc" ] || fail "missing signature $f.asc"
+    done
+  fi
   local pom="$dir/$id-$version.pom"
   for tag in name description url license developer connection developerConnection; do
     grep -q "<$tag>" "$pom" || fail "$pom has no <$tag>"
   done
-  echo "ok  org.ghuri:$id:$version  ($(cd "$dir" && ls | grep -v -E '\.(md5|sha1|sha256|sha512)$' | tr '\n' ' '))"
+  echo "ok  org.ghuri:$id:$version  ($(cd "$dir" && ls | grep -v -E '\.(md5|sha1|sha256|sha512|asc)$' | tr '\n' ' '))"
 }
 
 check ai-chat .jar
@@ -42,4 +53,5 @@ fi
 for p in demo ios-shared; do
   [ ! -e "$repo/$p" ] || fail "$p must never be published"
 done
+if $signed; then echo "ok  every file has a .asc signature"; fi
 echo "ok  ai-chat-compose depends on org.ghuri:ai-chat:$version by coordinate; demo and ios-shared are not published"

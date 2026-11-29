@@ -101,13 +101,13 @@ file in the repository, or on a command line that is logged (`-P…`).
 
    **The form of `SIGNING_KEY`:** the whole output of `gpg --armor --export-secret-keys KEYID`, exactly as gpg prints
    it: from `-----BEGIN PGP PRIVATE KEY BLOCK-----` to `-----END PGP PRIVATE KEY BLOCK-----`, line breaks kept. The
-   command above stores exactly that. Gradle (8.14, `BaseInMemoryPgpSignatoryProvider`) hands the text to Bouncy
-   Castle's `PGPUtil.getDecoderStream`, which reads an armoured block. Do not join the block into one line: an armoured
-   block without its line breaks cannot be read. (The plugin's code comments also describe an older single-line
-   form, with the first line and the last two lines removed and the breaks taken out. Do not use it here: one form,
-   the one gpg prints, is simpler to check.) The same holds for the DevVault copy and for
-   `ORG_GRADLE_PROJECT_signingInMemoryKey` on a Mac (`"$(gpg --armor --export-secret-keys KEYID)"`, in quotes, keeps
-   the breaks).
+   command above stores exactly that. This was tested: a signed publish to `build/local-repo` with a throwaway key
+   given this way signed all 33 files, and `gpg --verify` passed on each kind (POM, `.module`, jar, AAR, klib,
+   sources and javadoc jars). The plugin's code comments describe an older single-line form (first line and last two
+   lines removed, line breaks taken out). It also worked in the same test, but use the full block: it is what gpg
+   prints and what the command above stores. Do not join the full block into one line while keeping its first and
+   last lines. The same form goes in DevVault and in `ORG_GRADLE_PROJECT_signingInMemoryKey` on a Mac
+   (`"$(gpg --armor --export-secret-keys KEYID)"`, in quotes, keeps the line breaks).
 
    Optionally, put the four secrets in a GitHub **environment** with required
    reviewers and add `environment:` to `.github/workflows/release.yml`, so even a pushed tag waits for an approval.
@@ -136,6 +136,10 @@ coordinates. It must run on a Mac: the iOS klibs are built only there. To try th
 `maven { url = uri("file:///…/ghuri-ai-mobile/build/local-repo") }` to its repositories. (`./gradlew publishToMavenLocal`
 also works, into `~/.m2`.)
 
+With the signing key given (the two `ORG_GRADLE_PROJECT_signing…` variables, and `--no-configuration-cache`), the same
+task signs every file, and `scripts/check-local-repo.sh --signed` also requires a `.asc` beside each one. The release
+workflow runs this signed dry run before it uploads.
+
 ### 3. Upload (the maintainer)
 
 **From GitHub Actions** (preferred): push the tag from the merged commit on `main`, or run the workflow by hand.
@@ -145,9 +149,10 @@ git tag -a v0.1.0 -m "0.1.0" && git push origin v0.1.0
 ```
 
 The workflow "Release to Maven Central" (`.github/workflows/release.yml`, macOS) checks that the commit is on `main`, that
-all four secrets are set, and that the tag is `v` + `VERSION_NAME`, runs the dry run, then runs `./gradlew publishToMavenCentral` with the four secrets. Run by hand
-(Actions › Release to Maven Central › Run workflow, on `main`), it does the same without the tag check. The tag also
-releases the Swift package (below), so push it only for a commit you mean to release.
+all four secrets are set, and that the tag is `v` + `VERSION_NAME`. Then it runs the signed dry run and its check, and
+then `./gradlew publishToMavenCentral` with the four secrets. Run by hand (Actions › Release to Maven Central › Run
+workflow, on `main`), it does the same without the tag check. The tag also releases the Swift package (below), so push
+it only for a commit you mean to release.
 
 **From a Mac** (if Actions cannot be used): in a clean checkout of the tagged commit, give the four values only to this
 one command, as environment variables, for example through DevVault (`run_with_secrets`, which the maintainer

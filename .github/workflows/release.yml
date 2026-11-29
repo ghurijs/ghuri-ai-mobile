@@ -59,10 +59,14 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match VERSION_NAME $version (expected v$version)"; exit 1
           fi
-      - name: Dry run first (to build/local-repo, unsigned), and check it
+      - name: Signed dry run first (to build/local-repo, nothing uploaded), and check every file has its .asc
+        # Only the signing secrets here; the Central token reaches only the upload step.
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          scripts/retry.sh ./gradlew publishAllPublicationsToLocalRepoRepository --console=plain
-          scripts/check-local-repo.sh
+          scripts/retry.sh ./gradlew publishAllPublicationsToLocalRepoRepository --no-configuration-cache --console=plain
+          scripts/check-local-repo.sh --signed
       - name: Upload to the Central Portal (waits for a manual Publish)
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
