@@ -2,8 +2,8 @@
 
 A Kotlin Multiplatform library that puts the Ghuri AI chat in Android and iOS apps. It is the logic of Ghuri AI's web
 chat widget, in Kotlin: sessions, API calls, the reply stream, confirmations ("Needs your OK"), history, photos, the
-problem codes, the labels in English and Bangla, and the markdown subset. It draws nothing: an app draws its own
-screens from its state (ready-made Compose and SwiftUI screens come later).
+problem codes, the labels in English and Bangla, and the markdown subset. The core draws nothing; the ready-made
+Compose screen is `org.ghuri:ai-chat-compose` (below), and SwiftUI screens come later.
 
 **This library is maintained for Ghuri's own products** (GoGarageBD, the Ghuri Commerce merchant app). It is public so
 those apps can use it from Maven Central; it is not a general-purpose SDK, and issues or pull requests from outside may
@@ -102,6 +102,45 @@ chat.end()                                   // sign-out
   italic, strikethrough, code, links). Never HTML; only http(s) and mailto links; images show their alt text.
 - Confirmations are only ever made from a tap on the card on screen: no deep link, notification or shortcut may call
   `decide()`.
+
+## The ready-made Android screen
+
+`org.ghuri:ai-chat-compose` (module `chat-compose/`, Jetpack Compose, Material 3, minSdk 24) draws the whole chat
+from `chat.state`: the empty screen with the app's starters, replies with markdown, tool steps, confirm cards (one
+change, or many with ticks), "Allow for this conversation" and its bar, every problem, the full conversation and its
+hand-over, photos, and the conversation list.
+
+```kotlin
+// One chat per signed-in user and garage, kept across rotation in a ViewModel.
+val chat = rememberGhuriChat(key = "$userId:$garageId") { GhuriChat(config, sessions, photos) }
+
+GhuriChatScreen(
+    chat,
+    labels = labelsFor(language, words),          // switch English/Bangla without a new chat
+    words = GhuriChatWords(title = "Ghuri AI", subtitle = garage.name, emptyText = "…", starters = listOf(…)),
+    slots = GhuriChatSlots(confirmSummary = mapOf("add_part_to_job" to { a -> PartCard(a) })),
+    onBack = { navController.popBackStack() },
+)
+```
+
+The screen calls `appForeground()` and `appBackground()` from the lifecycle (not on rotation) and asks for the
+capabilities when it is first shown. As in `docs/mobile-client.md` (section 4), there are four levels:
+
+1. **Theme.** It follows the app's `MaterialTheme` (light and dark); `GhuriChatTheme(colors, shapes) { … }` changes
+   any of it.
+2. **Words.** `GhuriChatWords` (title, subtitle, starters), `labels` (the core's, with overrides), `ScreenWords`.
+3. **Own cards.** `GhuriChatSlots`: a confirm card's summary or a step's result by tool name, the empty mark, top bar
+   buttons, the signed-out card's button. The library keeps the buttons and the "Needs your OK" frame.
+4. **Own screens.** `GhuriChatContent(state, labels, actions)` draws any `ChatState` with any `GhuriChatActions`; or
+   draw everything from the core.
+
+```bash
+./gradlew :chat-compose:testDebugUnitTest      # interactions, and screenshots of every mockup state (light, dark, Bangla)
+./gradlew :demo:installDebug                   # the demo app: sign in to GoGarageBD, then chat
+```
+
+Screenshots are written to `chat-compose/src/test/screenshots/`. `demo/` is a small app (never published) that signs
+in to GoGarageBD with a phone number and SMS code and opens the chat for one garage; its tokens are kept in memory only.
 
 ## Keeping in step with Ghuri AI
 
