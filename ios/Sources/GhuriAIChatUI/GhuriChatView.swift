@@ -21,6 +21,8 @@ public enum GhuriChatIdentifiers {
     public static let problem = "ghuri-problem"
     public static let full = "ghuri-full"
     public static let conversations = "ghuri-conversations"
+    /// The selections waiting above the composer.
+    public static let selections = "ghuri-selections"
 }
 
 private struct SlotsKey: EnvironmentKey {

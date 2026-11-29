@@ -14,6 +14,8 @@ public final class GhuriChatController: ObservableObject {
 
     // What the screen remembers, in memory only (never scene storage: messages are the user's data).
     @Published var draft = ""
+    /// The words just sent, given back to the draft if nothing was sent (refused photos or selections, full, paused).
+    private var unsent: String?
     /// Unticked lines of many changes, by approval id: unticked = cancelled.
     @Published var unticked: Set<String> = []
     /// Lines of the compact list opened to their exact values, by approval id.
@@ -47,6 +49,7 @@ public final class GhuriChatController: ObservableObject {
         state = next.state
         titles = [:]
         draft = ""
+        unsent = nil
         unticked = []
         openedLines = []
         expandedGroups = []
@@ -63,6 +66,7 @@ public final class GhuriChatController: ObservableObject {
             s.watch { [weak self] next in
                 guard let self, self.source === s else { return }
                 self.state = next
+                self.giveBackUnsent(next)
             },
             s.watchTurnEnds { [weak self] conversationId in
                 guard let self, self.source === s, self.titles[conversationId] == nil else { return }
@@ -97,8 +101,29 @@ public final class GhuriChatController: ObservableObject {
     func sendDraft() {
         let text = draft
         draft = ""
+        unsent = text
         send(text)
     }
+
+    /// Problems after which nothing was sent, and the words go back to the composer (as the web widget does).
+    private static let giveBack: Set<GhuriProblemCode> = [.photosRefused, .selectionsRefused, .conversationFull, .paused]
+
+    private func giveBackUnsent(_ next: GhuriChatState) {
+        guard let text = unsent else { return }
+        if next.status == .streaming {
+            unsent = nil
+        } else if next.status == .idle, let code = next.problem?.code, Self.giveBack.contains(code) {
+            if draft.isEmpty { draft = text }
+            unsent = nil
+        }
+    }
+
+    /// Add something the user pointed at on the app's page. Returns its id, or nil where selections are not taken.
+    @discardableResult
+    public func addSelection(_ selection: GhuriPageSelection) async -> String? { await source.addSelection(selection) }
+    public func removeSelection(_ id: String) { run { await $0.removeSelection(id) } }
+    public func clearSelections() { run { await $0.clearSelections() } }
+    func selectionLimit() -> Int { source.selectionLimit() }
 
     public func decide(_ decisions: [GhuriDecision]) { run { await $0.decide(decisions) } }
     public func revokeAllowance(_ toolName: String) { run { await $0.revokeAllowance(toolName) } }

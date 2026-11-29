@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,7 +69,8 @@ internal fun SelectionChip(selection: PageSelection, labels: Labels, onRemove: (
             color = colors.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 240.dp).padding(vertical = 8.dp),
+            // As wide as the row allows; the remove button always stays.
+            modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp),
         )
         if (onRemove != null) {
             Box(

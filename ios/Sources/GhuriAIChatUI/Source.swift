@@ -53,6 +53,24 @@ public protocol GhuriChatSource: AnyObject {
     func appForeground() async
     /// From the scene's phase: the app left the screen (a reply being written gets the system's background time).
     func appBackground() async
+
+    /// Add something the user pointed at on the app's page (a chip above the composer). Returns its id, or nil where
+    /// selections are not taken. Past the limit the oldest is replaced.
+    func addSelection(_ selection: GhuriPageSelection) async -> String?
+    /// Take a selection out of the message being written (its chip's remove button).
+    func removeSelection(_ id: String) async
+    /// Take every selection out of the message being written.
+    func clearSelections() async
+    /// Most selections one message may carry here, for the note under the chips.
+    func selectionLimit() -> Int
+}
+
+/// A source without selections (one written before 0.2.0) still works: nothing is taken.
+public extension GhuriChatSource {
+    func addSelection(_ selection: GhuriPageSelection) async -> String? { nil }
+    func removeSelection(_ id: String) async {}
+    func clearSelections() async {}
+    func selectionLimit() -> Int { 3 }
 }
 
 /// A `GhuriCancellable` that runs a closure once.

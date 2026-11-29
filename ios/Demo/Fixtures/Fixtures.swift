@@ -321,7 +321,64 @@ enum Fixtures {
     )
 
     /// Every frame, in the mockups' order.
-    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput]
+    /// What the user pointed at on the app's page (a preview beside the chat).
+    static let heading = GhuriPageSelection(
+        label: "Heading “Brake service” · Hero.tsx", source: GhuriSourcePlace(file: "app/sections/Hero.tsx", line: 12),
+        tag: "h1", text: "Brake service", page: "/"
+    )
+    static let bookButton = GhuriPageSelection(label: "Button “Book a service” · ServiceCard.tsx", tag: "button")
+    static let workshopPhoto = GhuriPageSelection(label: "Image “Workshop front” · Gallery.tsx", tag: "img")
+    static let pointedAt: [GhuriMessage] = [
+        GhuriMessage(id: "u1", role: .user, parts: [
+            .selections(id: "u1-s", selections: [heading]),
+            .text(id: "u1-t", text: "Ei heading ta aro boro koro", blocks: []),
+        ]),
+        GhuriMessage(id: "a1", role: .assistant, parts: [
+            text("a1-t", "I made the heading", [.paragraph([.text("I made the heading “Brake service” one size bigger on the draft. Have a look at the preview.")])]),
+        ]),
+    ]
+
+    /// Selections waiting above the composer, and a sent message that pointed at one.
+    static let selections = Frame(
+        name: "I9_selections",
+        state: GhuriChatState(
+            conversationId: "c-site", messages: pointedAt, canAttach: true,
+            selections: [GhuriComposerSelection(id: "s1", selection: bookButton), GhuriComposerSelection(id: "s2", selection: workshopPhoto)],
+            canSelect: true
+        ),
+        title: "Website changes"
+    )
+
+    /// An opened conversation that cannot take them: the notice, with New conversation.
+    static let selectionsBlocked = Frame(
+        name: "X_selections_blocked",
+        state: GhuriChatState(
+            conversationId: "c-invoices",
+            messages: [
+                user("u1", "Unpaid invoices this month"),
+                GhuriMessage(id: "a1", role: .assistant, parts: [text("a1-t", "Three are unpaid", [.paragraph([.text("Three are unpaid: #1042, #1047 and #1051.")])])]),
+            ],
+            canAttach: true,
+            selections: [GhuriComposerSelection(id: "s1", selection: bookButton)],
+            canSelect: false
+        ),
+        title: "Unpaid invoices"
+    )
+
+    /// Ghuri AI did not take them: nothing was sent, the chips are back.
+    static let selectionsRefused = Frame(
+        name: "X_selections_refused",
+        state: GhuriChatState(
+            conversationId: "c-site", messages: pointedAt,
+            problem: GhuriProblem(.selectionsRefused, message: "This conversation does not take selections from the page."),
+            canAttach: true,
+            selections: [GhuriComposerSelection(id: "s1", selection: bookButton)],
+            canSelect: false
+        ),
+        title: "Website changes"
+    )
+
+    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput, selections, selectionsBlocked, selectionsRefused]
 
     static func frame(_ name: String) -> Frame? { all.first { $0.name == name } }
 
@@ -405,4 +462,6 @@ final class RecordingSource: GhuriChatSource {
     func loadCapabilities() async { calls.append("capabilities") }
     func appForeground() async { calls.append("foreground") }
     func appBackground() async { calls.append("background") }
+    func removeSelection(_ id: String) async { calls.append("removeSelection:\(id)") }
+    func selectionLimit() -> Int { 3 }
 }

@@ -23,7 +23,9 @@ struct ComposerView: View {
         let pendingUpload = state.uploads.contains { $0.status == .preparing || $0.status == .uploading }
         let failedUpload = state.uploads.contains { $0.status == .failed && $0.error == .upload }
         let hasText = !controller.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let canSend = writable && !state.busy && (hasText || ready) && !pendingUpload && !failedUpload
+        // Selections go only with words, and only where the conversation takes them.
+        let selectionsOk = state.selections.isEmpty || (hasText && state.canSelect)
+        let canSend = writable && !state.busy && (hasText || ready) && !pendingUpload && !failedUpload && selectionsOk
         let room = max(1, (limits?.maxCount ?? 0) - state.uploads.count)
 
         VStack(spacing: 8) {
@@ -39,6 +41,9 @@ struct ComposerView: View {
                         .frame(minHeight: 44)
                 }
                 .padding(.horizontal, 4)
+            }
+            if !state.selections.isEmpty {
+                ComposerSelectionsView(state: state, labels: labels, hasWords: hasText)
             }
             if !state.uploads.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {

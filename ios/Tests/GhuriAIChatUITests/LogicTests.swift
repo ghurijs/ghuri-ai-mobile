@@ -1,5 +1,6 @@
 // What the screen decides from a state, without drawing it: exact values, folded steps, step texts, problem buttons,
 // change lines.
+import SwiftUI
 import XCTest
 @testable import GhuriAIChatUI
 
@@ -88,6 +89,30 @@ final class PiecesTests: XCTestCase {
 
     func testBlankTextIsNotDrawn() {
         XCTAssertTrue(Piece.of([.text(id: "t", text: "  \n", blocks: [])]).isEmpty)
+    }
+
+    func testSelectionsAreNotPartOfAReplyAndBreakARun() {
+        let pointed = GhuriMessagePart.selections(id: "s", selections: [GhuriPageSelection(label: "Heading")])
+        XCTAssertEqual(Piece.of([step("1", "a"), step("2", "a"), pointed, step("3", "a")]).map(\.id), ["s:1", "s:2", "s:3"])
+    }
+}
+
+@MainActor
+final class SelectionsLayoutTests: XCTestCase {
+    func testChipsWrapIntoRowsAndNeverOverflow() {
+        let chips = FlowLayout(spacing: 8) {
+            ForEach(0..<4, id: \.self) { i in Color.red.frame(width: i == 3 ? 500 : 120, height: 36) }
+        }
+        let size = ImageRenderer(content: chips.frame(width: 300)).uiImage?.size
+        // 120 + 8 + 120 on the first row, 120 on the second, the over-wide one (cut to 300) on the third.
+        XCTAssertEqual(size?.width, 300)
+        XCTAssertEqual(size?.height, 36 * 3 + 8 * 2)
+    }
+
+    func testAStateHoldsItsWaitingSelections() {
+        let state = GhuriChatState(selections: [GhuriComposerSelection(id: "s1", selection: GhuriPageSelection(label: "Heading"))])
+        XCTAssertFalse(state.canSelect, "nothing is taken until the chat says so")
+        XCTAssertEqual(state.selections.map(\.selection.label), ["Heading"])
     }
 }
 
