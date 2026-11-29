@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 }
 
 include(":chat")
+include(":chat-compose")
+include(":demo")
