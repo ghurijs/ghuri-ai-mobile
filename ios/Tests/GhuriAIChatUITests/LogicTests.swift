@@ -41,6 +41,23 @@ final class JSONTests: XCTestCase {
         XCTAssertNil(GhuriJSON.parse(String(repeating: "[", count: 1000) + String(repeating: "]", count: 1000)), "too deep")
     }
 
+    func testTextTheParserRefusesIsKeptWhole() {
+        let deep = String(repeating: "[", count: 300) + "1" + String(repeating: "]", count: 300)
+        XCTAssertNil(GhuriJSON.parse(deep))
+        let raw = GhuriJSON.raw(deep)
+        XCTAssertEqual(raw.prettyPrinted, deep, "shown exactly as it will be sent")
+        XCTAssertNil(raw.plainText)
+        XCTAssertTrue(GhuriPendingApproval(approvalId: "a", toolCallId: "t", toolName: "x", input: raw).rows.isEmpty)
+    }
+
+    func testInvisibleAndDirectionCharactersAreShownEscaped() {
+        let sneaky = "pay\u{202E}0001\u{200B}x\u{2066}y\u{FEFF}\u{2028}"
+        XCTAssertEqual(GhuriJSON.string(sneaky).prettyPrinted, #""pay\u202e0001\u200bx\u2066y\ufeff\u2028""#)
+        XCTAssertEqual(GhuriJSON.parse(GhuriJSON.string(sneaky).prettyPrinted), .string(sneaky), "and read back the same")
+        XCTAssertEqual(GhuriJSON.raw("[\"a\u{202E}b\"]").prettyPrinted, #"["a\u202eb"]"#)
+        XCTAssertEqual(GhuriJSON.string("বাংলা · Tk 450 → 520").prettyPrinted, "\"বাংলা · Tk 450 → 520\"", "ordinary text unchanged")
+    }
+
     func testAChangesLinesComeFromThePreviewElseFromThePlainInputValues() {
         var a = GhuriPendingApproval(
             approvalId: "a", toolCallId: "t", toolName: "x",

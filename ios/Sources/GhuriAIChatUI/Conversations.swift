@@ -70,7 +70,7 @@ public struct GhuriConversationList: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if items.isEmpty, let problem {
                 ScrollView {
-                    ProblemCard(problem: problem, state: GhuriChatState(), labels: labels) { Task { await load(0) } }
+                    ProblemCard(problem: problem, state: GhuriChatState(), labels: labels, onRetry: { Task { await load(0) } }, canDismiss: false)
                         .padding(16)
                 }
             } else if items.isEmpty {

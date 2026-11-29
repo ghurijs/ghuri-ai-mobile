@@ -63,6 +63,9 @@ public indirect enum GhuriJSON: Sendable, Equatable {
     case string(String)
     case array([GhuriJSON])
     case object([(key: String, value: GhuriJSON)])
+    /// JSON text this parser did not read (too deep, or a form it refuses), kept exactly as the core holds it: what
+    /// will be sent is never dropped from a card.
+    case raw(String)
 
     public static func == (a: GhuriJSON, b: GhuriJSON) -> Bool {
         switch (a, b) {
@@ -71,6 +74,7 @@ public indirect enum GhuriJSON: Sendable, Equatable {
         case let (.number(x), .number(y)): return x == y
         case let (.string(x), .string(y)): return x == y
         case let (.array(x), .array(y)): return x == y
+        case let (.raw(x), .raw(y)): return x == y
         case let (.object(x), .object(y)):
             return x.count == y.count && zip(x, y).allSatisfy { $0.key == $1.key && $0.value == $1.value }
         default: return false
@@ -108,6 +112,7 @@ public indirect enum GhuriJSON: Sendable, Equatable {
         case let .bool(b): out += b ? "true" : "false"
         case let .number(n): out += n
         case let .string(s): out += GhuriJSON.quoted(s)
+        case let .raw(text): out += GhuriJSON.visible(text)
         case let .array(items):
             if items.isEmpty { out += "[]"; return }
             out += "[\n"
@@ -139,7 +144,7 @@ public indirect enum GhuriJSON: Sendable, Equatable {
             case "\r": out += "\\r"
             case "\t": out += "\\t"
             default:
-                if scalar.value < 0x20 {
+                if scalar.value < 0x20 || hidden(scalar) {
                     out += String(format: "\\u%04x", scalar.value)
                 } else {
                     out.unicodeScalars.append(scalar)
@@ -147,6 +152,24 @@ public indirect enum GhuriJSON: Sendable, Equatable {
             }
         }
         return out + "\""
+    }
+
+    /// Characters that are invisible or change the direction of the text around them (so what is shown could read
+    /// differently from what is sent): written as `\uXXXX`.
+    static func hidden(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x200B...0x200F, 0x2028, 0x2029, 0x202A...0x202E, 0x2066...0x2069, 0xFEFF: return true
+        default: return false
+        }
+    }
+
+    /// Raw JSON text with the hidden characters escaped (inside its strings JSON reads them the same).
+    static func visible(_ text: String) -> String {
+        var out = ""
+        for scalar in text.unicodeScalars {
+            if hidden(scalar) { out += String(format: "\\u%04x", scalar.value) } else { out.unicodeScalars.append(scalar) }
+        }
+        return out
     }
 }
 

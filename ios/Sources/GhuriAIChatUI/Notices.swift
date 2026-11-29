@@ -47,8 +47,10 @@ struct ProblemCard: View {
     let problem: GhuriProblem
     let state: GhuriChatState
     let labels: GhuriLabels
-    /// What the buttons do; the conversation list gives its own "Try again".
+    /// What "Try again" does; the conversation list gives its own (it loads the list again).
     var onRetry: (() -> Void)?
+    /// Whether the problem can be put away here (the conversation list's cannot: there is nothing behind it).
+    var canDismiss = true
     @EnvironmentObject private var controller: GhuriChatController
     @Environment(\.ghuriChatStyle) private var style
     @Environment(\.ghuriChatSlots) private var slots
@@ -58,6 +60,7 @@ struct ProblemCard: View {
         let warn = problemWarns(problem.code)
         let shape = RoundedRectangle(cornerRadius: style.cornerRadius, style: .continuous)
         let buttons = problemActions(problem.code).filter { $0 != .signIn || slots.signedOutAction != nil }
+        let dismissible = canDismiss && problemDismissible(problem.code)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: problemIcon(problem.code))
@@ -76,13 +79,13 @@ struct ProblemCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if !buttons.isEmpty || problemDismissible(problem.code) {
+            if !buttons.isEmpty || dismissible {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
-                        buttonRow(buttons)
+                        buttonRow(buttons, dismissible: dismissible)
                     }
-                    VStack(alignment: .trailing, spacing: 8) { buttonRow(buttons) }
+                    VStack(alignment: .trailing, spacing: 8) { buttonRow(buttons, dismissible: dismissible) }
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
@@ -94,9 +97,9 @@ struct ProblemCard: View {
         .accessibilityIdentifier(GhuriChatIdentifiers.problem)
     }
 
-    @ViewBuilder private func buttonRow(_ buttons: [ProblemAction]) -> some View {
-        if problemDismissible(problem.code) {
-            Button(labels.dismiss) { if let onRetry { onRetry() } else { controller.dismissProblem() } }
+    @ViewBuilder private func buttonRow(_ buttons: [ProblemAction], dismissible: Bool) -> some View {
+        if dismissible {
+            Button(labels.dismiss) { controller.dismissProblem() }
                 .font(style.fonts.bodyEmphasized)
                 .foregroundStyle(.tint)
                 .frame(minHeight: 44)

@@ -87,7 +87,11 @@ private struct OneChange: View {
 
     var body: some View {
         let a = approval
-        let exact = controller.exactShown.contains(a.approvalId)
+        // With nothing else to read (no product lines, no summary, no app card), the exact input is shown open:
+        // a card never asks for an OK on a title alone.
+        let bare = slots.confirmSummary[a.toolName] == nil && a.rows.isEmpty
+            && (a.preview?.summary.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        let exact = bare || controller.exactShown.contains(a.approvalId)
         CardHeader(title: a.displayTitle, labels: labels)
         VStack(alignment: .leading, spacing: 8) {
             if let custom = slots.confirmSummary[a.toolName] {
@@ -104,7 +108,10 @@ private struct OneChange: View {
             if a.started {
                 Text(labels.outcomeUnknown).font(style.fonts.secondary).foregroundStyle(style.colors.muted)
             }
-            if let input = a.input {
+            if let input = a.input, bare {
+                Text(labels.exactValues).font(style.fonts.secondary.weight(.semibold)).foregroundStyle(style.colors.muted)
+                ExactValues(input: input)
+            } else if let input = a.input {
                 Button { controller.toggle(\.exactShown, a.approvalId) } label: {
                     Text(labels.exactValues).font(style.fonts.secondary).foregroundStyle(.tint)
                         .frame(minHeight: 44, alignment: .leading)

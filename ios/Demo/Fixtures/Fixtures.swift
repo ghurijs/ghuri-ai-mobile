@@ -306,8 +306,22 @@ enum Fixtures {
         title: "Monthly service check"
     )
 
+    /// A change with no preview and an input nested deeper than the screen's JSON reader goes: shown as its text.
+    static let deepInput = Frame(
+        name: "X_deep_input",
+        state: GhuriChatState(
+            status: .awaitingApproval, conversationId: "c-deep",
+            messages: [user("u1", "Import the price list")],
+            pendingApprovals: [GhuriPendingApproval(
+                approvalId: "deep1", toolCallId: "td", toolName: "import_price_list",
+                input: .raw("{\"rows\":" + String(repeating: "[", count: 300) + "520" + String(repeating: "]", count: 300) + "}")
+            )]
+        ),
+        title: "Price list"
+    )
+
     /// Every frame, in the mockups' order.
-    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued]
+    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput]
 
     static func frame(_ name: String) -> Frame? { all.first { $0.name == name } }
 
@@ -334,6 +348,8 @@ final class RecordingSource: GhuriChatSource {
     var decisions: [[GhuriDecision]] = []
     var onCall: (([String]) -> Void)?
     var page: GhuriConversationPage
+    /// When set, the list fails with this problem.
+    var listProblem: GhuriProblem?
     var photos: Bool
     private var watchers: [Int: @MainActor (GhuriChatState) -> Void] = [:]
     private var next = 0
@@ -376,6 +392,7 @@ final class RecordingSource: GhuriChatSource {
     func openConversation(_ id: String) async { calls.append("open:\(id)") }
     func listConversations(limit: Int, offset: Int) async throws -> GhuriConversationPage {
         calls.append("list:\(offset)")
+        if let listProblem { throw GhuriChatError(listProblem) }
         return page
     }
     func addPhotos(_ photos: [GhuriPhoto]) async -> [String] {

@@ -43,6 +43,7 @@ final class CallLog: ObservableObject {
         if let made { return made }
         let labels = GhuriChatAdapter.labels(locale: UITestMode.bangla ? "bn" : "en", words: goGarageWords)
         let s = RecordingSource(state: Fixtures.frame(name)?.state ?? GhuriChatState(), labels: labels)
+        if ProcessInfo.processInfo.arguments.contains("-ghuri-list-fails") { s.listProblem = GhuriProblem(.unavailable) }
         s.onCall = { [weak self] calls in self?.calls = calls }
         made = s
         return s

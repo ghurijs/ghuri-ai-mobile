@@ -23,6 +23,12 @@ public enum GhuriPictures {
         return c
     }()
 
+    /// Forgets every picture held in memory. The screen calls it when it is given another chat; an app calls it on
+    /// sign-out, so the next person never sees the last one's pictures.
+    public static func clear() {
+        cache.removeAllObjects()
+    }
+
     /// Whether a thumbnail URL may be fetched: https only (Ghuri AI accepts only the product's own hosts for it).
     public static func allowed(_ url: String) -> URL? {
         guard let u = URL(string: url), u.scheme?.lowercased() == "https", u.host?.isEmpty == false else { return nil }

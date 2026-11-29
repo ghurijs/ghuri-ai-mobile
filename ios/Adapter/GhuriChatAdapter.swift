@@ -44,7 +44,8 @@ public final class GhuriChatAdapter: GhuriChatSource {
 
     public func watch(_ onChange: @escaping @MainActor (GhuriChatState) -> Void) -> GhuriCancellable {
         let converter = self.converter
-        // The core calls this on the main thread, with the current state first.
+        // The core calls this on the main thread, with the current state first: GhuriChat.watch runs its block on
+        // watchDispatcher(), which is Dispatchers.Main on iOS (chat/src/iosMain/.../Platform.ios.kt).
         let handle = chat.watch { [weak self] s in
             MainActor.assumeIsolated {
                 let next = converter.state(s)
@@ -56,6 +57,7 @@ public final class GhuriChatAdapter: GhuriChatSource {
     }
 
     public func watchTurnEnds(_ onTurnEnd: @escaping @MainActor (String) -> Void) -> GhuriCancellable {
+        // Also on the main thread (GhuriChat.watchEvents uses the same dispatcher).
         let handle = chat.watchEvents { event in
             guard let end = event as? ChatEventTurnEnd else { return }
             let id = end.turn.conversationId
@@ -300,8 +302,9 @@ final class GhuriStateConverter {
         guard let e else { return nil }
         let text = ForSwiftKt.jsonText(element: e)
         if let hit = json[text] { return hit }
-        let v = GhuriJSON.parse(text)
-        if let v, text.utf8.count < 64 * 1024 { json[text] = v }
+        // Text this parser refuses (nesting deeper than it reads) is kept as it is: never dropped from a card.
+        let v = GhuriJSON.parse(text) ?? .raw(text)
+        if text.utf8.count < 64 * 1024 { json[text] = v }
         return v
     }
 

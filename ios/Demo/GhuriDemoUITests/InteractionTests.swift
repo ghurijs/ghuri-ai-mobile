@@ -7,9 +7,9 @@ final class InteractionTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ frame: String, bangla: Bool = false) -> XCUIApplication {
+    private func launch(_ frame: String, bangla: Bool = false, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ghuri-fixture", frame] + (bangla ? ["-ghuri-bangla"] : [])
+        app.launchArguments = ["-ghuri-fixture", frame] + (bangla ? ["-ghuri-bangla"] : []) + extra
         app.launch()
         return app
     }
@@ -102,6 +102,27 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(exact.waitForExistence(timeout: 3), "the full input, every key")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Oil filter'")).firstMatch.exists, "and every change the product described")
         XCTAssertTrue(calls(app).allSatisfy { !$0.hasPrefix("decide:") }, "opening decides nothing")
+    }
+
+    func testAnInputTooDeepToReadIsStillShownWhole() {
+        let app = launch("X_deep_input")
+        let exact = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH '{\"rows\":[[[[' AND label CONTAINS '520]]]]'")).firstMatch
+        XCTAssertTrue(exact.waitForExistence(timeout: 5), "the card shows exactly what will be sent, without a tap")
+        app.buttons["Confirm"].tap()
+        XCTAssertEqual(waitForCall(app, "decide:"), "decide:deep1=yes")
+    }
+
+    func testTheListsProblemOffersTryAgainOnly() {
+        let app = launch("I3_confirm_one", extra: ["-ghuri-list-fails"])
+        app.buttons["Conversations"].tap()
+        let again = app.buttons["Try again"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Dismiss"].exists, "nothing to put away behind the list's problem")
+        again.tap()
+        let deadline = Date().addingTimeInterval(5)
+        while calls(app).filter({ $0 == "list:0" }).count < 2 && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        XCTAssertEqual(calls(app).filter { $0 == "list:0" }.count, 2, "Try again loads the list again")
+        XCTAssertFalse(calls(app).contains("retry"), "and does not retry the chat")
     }
 
     func testStop() {

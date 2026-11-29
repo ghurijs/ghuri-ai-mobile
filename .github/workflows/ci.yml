@@ -128,7 +128,7 @@ jobs:
           sys.exit(1)')
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Kotlin framework (the core, exported by ios/shared)
-        run: ./gradlew :ios-shared:assembleSharedDebugXCFramework --console=plain
+        run: scripts/retry.sh ./gradlew :ios-shared:assembleSharedDebugXCFramework --console=plain
       - name: Swift package tests (pictures, exact values, folding, problem buttons)
         run: xcodebuild test -scheme GhuriAIChatUI -destination id=${{ steps.sim.outputs.udid }} -derivedDataPath build/swift -quiet
       - name: Demo app, snapshots of every mockup frame, adapter and tap tests

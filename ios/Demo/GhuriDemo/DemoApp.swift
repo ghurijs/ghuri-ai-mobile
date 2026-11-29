@@ -75,6 +75,7 @@ final class DemoModel: ObservableObject {
         run {
             let user = try await self.api.verify(phone: phone, code: code)
             self.code = ""
+            self.phone = ""
             self.me = user
             if user.memberships.count == 1, let only = user.memberships.first { self.open(only) }
         }
@@ -105,6 +106,7 @@ final class DemoModel: ObservableObject {
         guard let c = chat else { return }
         chat = nil
         garage = nil
+        GhuriPictures.clear()
         Task {
             try? await c.chat.end()
             c.chat.close()
@@ -122,6 +124,7 @@ final class DemoModel: ObservableObject {
         chat = nil
         garage = nil
         me = nil
+        GhuriPictures.clear()
         codeSent = false
         phone = ""
         code = ""

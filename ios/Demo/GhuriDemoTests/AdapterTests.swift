@@ -84,6 +84,21 @@ final class AdapterTests: XCTestCase {
         XCTAssertEqual(s.handover?.lines.map(\.text), ["Summary, written by the assistant at the end of that conversation:", "- One"])
     }
 
+    /// Input nested deeper than the Swift reader goes is still on the card, as the core's own text.
+    func testInputTooDeepToReadIsKeptAsItsText() throws {
+        let deep = "{\"a\":" + String(repeating: "[", count: 300) + "1" + String(repeating: "]", count: 300) + "}"
+        let input = try ForSwiftKt.jsonElementOf(text: deep)
+        let state = ChatState(
+            status: ChatStatus.awaitingapproval, conversationId: "c1", messages: [],
+            pendingApprovals: [PendingApproval(approvalId: "ap1", toolCallId: "t1", toolName: "x", title: nil, input: input, preview: nil, allowable: nil, started: nil)],
+            problem: nil, lastTurn: nil, canAttach: false, uploads: [], allowances: [], full: false, paused: false,
+            continuing: false, continuedFrom: nil, handover: nil, continuedIn: nil
+        )
+        let approval = try XCTUnwrap(GhuriStateConverter().state(state).pendingApprovals.first)
+        XCTAssertEqual(approval.input, .raw(deep))
+        XCTAssertEqual(approval.input?.prettyPrinted, deep)
+    }
+
     func testEveryStatusAndProblemCodeIsKnown() {
         for code in ProblemCode.entries {
             XCTAssertNotNil(GhuriProblemCode(rawValue: code.wire), code.wire)

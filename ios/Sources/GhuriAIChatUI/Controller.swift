@@ -42,6 +42,7 @@ public final class GhuriChatController: ObservableObject {
     public func bind(_ next: GhuriChatSource) {
         guard next !== source else { return }
         stopWatching()
+        GhuriPictures.clear()
         source = next
         state = next.state
         titles = [:]
