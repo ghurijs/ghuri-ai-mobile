@@ -44,6 +44,10 @@ internal class MTool(
     )
 }
 
+internal class MSelections(val id: String, val selections: List<PageSelection>) : MPart() {
+    override fun freeze() = SelectionsPart(id, selections)
+}
+
 internal class MAttachments(val id: String, val attachments: List<Attachment>) : MPart() {
     override fun freeze() = AttachmentsPart(id, attachments)
 }
@@ -69,6 +73,7 @@ internal class MUpload(
 
 internal class MState(
     var canAttach: Boolean = false,
+    var canSelect: Boolean = false,
 ) {
     var status: ChatStatus = ChatStatus.Idle
     var conversationId: String? = null
@@ -77,6 +82,7 @@ internal class MState(
     var problem: Problem? = null
     var lastTurn: TurnResult? = null
     var uploads: MutableList<MUpload> = mutableListOf()
+    var selections: List<ComposerSelection> = emptyList()
     var allowances: List<Allowance> = emptyList()
     var full: Boolean = false
     var paused: Boolean = false
@@ -94,6 +100,8 @@ internal class MState(
         lastTurn = lastTurn,
         canAttach = canAttach,
         uploads = uploads.map { it.freeze() },
+        selections = selections,
+        canSelect = canSelect,
         allowances = allowances,
         full = full,
         paused = paused,

@@ -216,6 +216,64 @@ public data class ToolPart(
 @SerialName("attachments")
 public data class AttachmentsPart(val id: String, val attachments: List<Attachment>) : MessagePart
 
+/** A file and line of the product's code (a [PageSelection]'s `source` and `within`). */
+@Serializable
+public data class SourcePlace(val file: String, val line: Int? = null)
+
+/** The product's own reference to a selected thing, e.g. `section` / `home/2`. */
+@Serializable
+public data class SelectionRef(val type: String, val id: String)
+
+/** Where the element was on the page, in CSS pixels (whole numbers). */
+@Serializable
+public data class SelectionBox(val x: Int, val y: Int, val width: Int, val height: Int)
+
+/** The size of the page's viewport when it was picked, in CSS pixels. */
+@Serializable
+public data class SelectionViewport(val width: Int, val height: Int)
+
+/**
+ * Something the user pointed at on the host's page (Ghuri AI's `selections`, ghuri-ai's docs/preview-picker.md), e.g.
+ * one element of a store's design preview: no picture, a short description of it. Only [label] is required. The same
+ * shape as the web widget's `PageSelection`; the host builds it (the core cuts the text fields to Ghuri AI's limits).
+ */
+@Serializable
+public data class PageSelection(
+    /** What the chip shows, e.g. `Heading "Eid sale" · Hero.tsx` (at most 80 characters). */
+    val label: String,
+    /** The file and line of the product's code that made it. */
+    val source: SourcePlace? = null,
+    /** Files it sits inside, nearest first (at most 3). */
+    val within: List<SourcePlace>? = null,
+    /** [source] is on the element itself (false: on an element around it). */
+    val exact: Boolean? = null,
+    /** The product's own reference, e.g. `SelectionRef("section", "home/2")`. */
+    val ref: SelectionRef? = null,
+    val tag: String? = null,
+    val role: String? = null,
+    /** Its accessible name (at most 80). */
+    val name: String? = null,
+    /** Its visible text (at most 160). */
+    val text: String? = null,
+    val box: SelectionBox? = null,
+    val viewport: SelectionViewport? = null,
+    /** A path on the host's page, e.g. `/collections/eid`. */
+    val page: String? = null,
+    /** A version label of what was shown, e.g. `draft v4`. */
+    val version: String? = null,
+)
+
+/** A selection waiting in the composer: [id] is the core's own (for [GhuriChat.removeSelection]). */
+@Serializable
+public data class ComposerSelection(val id: String, val selection: PageSelection) {
+    val label: String get() = selection.label
+}
+
+/** What a user message pointed at. */
+@Serializable
+@SerialName("selections")
+public data class SelectionsPart(val id: String, val selections: List<PageSelection>) : MessagePart
+
 @Serializable
 public data class ChatMessage(val id: String, val role: Role, val parts: List<MessagePart>)
 
@@ -366,6 +424,14 @@ public data class ChatState(
     val canAttach: Boolean = false,
     /** Photos added to the message being written. */
     val uploads: List<Upload> = emptyList(),
+    /** What the user pointed at on the host's page, waiting in the composer (chips above the box). */
+    val selections: List<ComposerSelection> = emptyList(),
+    /**
+     * Whether the open conversation takes [selections] (the host asked for them, [GhuriChatConfig.selections], and the
+     * conversation's profile takes them). False with selections waiting: they cannot be sent here; a new conversation
+     * may take them.
+     */
+    val canSelect: Boolean = false,
     /** Tools allowed for this conversation; the bar above the composer lists them. */
     val allowances: List<Allowance> = emptyList(),
     /** The open conversation is full: no new message; waiting changes can still be answered; it can be continued. */
@@ -400,6 +466,12 @@ public sealed interface ChatEvent {
 
     /** A turn ended. */
     public data class TurnEnd(val turn: TurnResult) : ChatEvent
+
+    /** A selection left the composer: the user removed it, or a new one replaced the oldest. */
+    public data class SelectionRemoved(val id: String) : ChatEvent
+
+    /** Selections went with a message (and left the composer). */
+    public data class SelectionSent(val ids: List<String>) : ChatEvent
 
     /** A photo was refused or failed to upload. */
     public data class AttachmentErrorEvent(

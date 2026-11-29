@@ -166,8 +166,9 @@ fun makeChat(
     now: () -> Long = { NOW },
     autoReloadDelays: List<Long> = emptyList(),
     locale: String? = null,
+    selections: Boolean = false,
 ): GhuriChat = GhuriChat.forTest(
-    config = GhuriChatConfig(apiUrl = "$API/", locale = locale),
+    config = GhuriChatConfig(apiUrl = "$API/", locale = locale, selections = selections),
     sessions = sessions,
     photos = photos,
     engine = api.engine,

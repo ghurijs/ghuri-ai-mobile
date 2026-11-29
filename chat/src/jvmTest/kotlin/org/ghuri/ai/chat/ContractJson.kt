@@ -6,9 +6,11 @@
 // for the six fields the TypeScript state types as `| null` (conversationId, problem, lastTurn, continuedFrom,
 // handover, continuedIn), which are written as null. Numbers compare by value. Every other field is compared.
 //
+// `selections` and `canSelect` are compared like every other field. (A composer selection is `{ id, selection }` in
+// Kotlin and the selection's fields with an `id` in TypeScript; the recorded scenarios have none waiting, and
+// SelectionsTest covers them.)
+//
 // Left out, with why:
-// - `selections` and `canSelect`: page selections are web only (docs/mobile-client.md, section 5: "never"); the
-//   Kotlin state has no such fields. The comparison checks that the TypeScript state has none ([] and false).
 // - `lastTurn.usage`: the turn's model and token usage, which Ghuri AI sends in `data-turn` but types.ts's TurnResult
 //   does not declare (the TypeScript state keeps the raw object); the Kotlin TurnResult has only the declared fields.
 // - `pendingApprovals[].status` (in the state and in lastTurn): the approval record's status ("pending") that
@@ -45,11 +47,7 @@ object ContractJson {
 
     /** The TypeScript state without the fields left out above (a difference in them is reported in [diffs]). */
     fun typescriptState(ts: JsonObject, diffs: MutableList<String>): JsonObject {
-        if (ts["selections"] != JsonArray(emptyList())) diffs.add("state.selections: not empty in TypeScript (${ts["selections"]})")
-        if (ts["canSelect"] != JsonPrimitive(false)) diffs.add("state.canSelect: not false in TypeScript")
         val out = ts.toMutableMap()
-        out.remove("selections")
-        out.remove("canSelect")
         (ts["pendingApprovals"] as? JsonArray)?.let { out["pendingApprovals"] = withoutStatus(it) }
         (ts["lastTurn"] as? JsonObject)?.let { turn ->
             val t = (turn - "usage").toMutableMap()
