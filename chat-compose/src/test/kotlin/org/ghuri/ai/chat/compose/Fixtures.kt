@@ -404,6 +404,45 @@ object Fixtures {
         ),
     )
 
+    /** A page whose body is HTML (a store's `pages_update`): its words on the card, the tags only in the exact values. */
+    val pageBody = PendingApproval(
+        approvalId = "ap-page",
+        toolCallId = "t-page",
+        toolName = "pages_update",
+        title = "Update page",
+        input = buildJsonObject {
+            put("slug", "contact")
+            put("title", "Contact us")
+            put(
+                "body",
+                "<h2>Visit the workshop</h2><p>Open Sat&ndash;Thu, 10&nbsp;am to 8 pm. Questions? Message us on " +
+                    "<b>WhatsApp</b>,<br/>and call <mark data-check>your phone number</mark>.</p>",
+            )
+        },
+    )
+
+    val confirmPage = Frame(
+        "X_confirm_page",
+        ChatState(
+            status = ChatStatus.AwaitingApproval,
+            conversationId = "c-site",
+            canAttach = true,
+            messages = listOf(
+                user("u1", "Contact page e WhatsApp er kotha likho"),
+                ChatMessage(
+                    "a1",
+                    Role.Assistant,
+                    listOf(
+                        TextPart("a1-t", "Here is the new contact page. It needs your OK."),
+                        tool("t-page", "pages_update", "Update page", ToolState.AwaitingApproval, approvalId = "ap-page"),
+                    ),
+                ),
+            ),
+            pendingApprovals = listOf(pageBody),
+        ),
+        title = "Website changes",
+    )
+
     /** What the user pointed at on the app's page (a preview beside the chat). */
     private val heading = PageSelection(
         label = "Heading “Brake service” · Hero.tsx",

@@ -122,5 +122,8 @@ class ScreenshotTest {
 
     @Test fun selectionsBlocked() = capture(Fixtures.selectionsBlocked)
 
+    // A page body (HTML) reads as words, under its label; the tags are only in the exact values.
+    @Test fun confirmPage() = capture(Fixtures.confirmPage)
+
     @Test fun selectionsRefused() = capture(Fixtures.selectionsRefused)
 }

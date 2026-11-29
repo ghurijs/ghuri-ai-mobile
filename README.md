@@ -102,6 +102,8 @@ chat.end()                                   // sign-out
   (called on the main thread), and `handle.close()` to stop. Suspend actions are Swift `async` functions.
 - A reply's text is `TextPart.blocks`: paragraphs, headings, lists, code, quotes, tables and rules, with spans (bold,
   italic, strikethrough, code, links). Never HTML; only http(s) and mailto links; images show their alt text.
+- A confirm card shows a value that is HTML (a page body) as its words, and a long value under its label; the exact
+  value is always under "Exactly what will be sent". `readableValue(text)` is the rule, for an app's own cards.
 - Confirmations are only ever made from a tap on the card on screen: no deep link, notification or shortcut may call
   `decide()`.
 
@@ -229,7 +231,9 @@ calls `appForeground()`/`appBackground()` from the scene's phase and asks for th
 is kept in scene storage, `@AppStorage` or `UserDefaults`. The four levels of `docs/mobile-client.md`, section 4:
 
 1. **Theme.** It follows the app's tint, Dynamic Type, light and dark; `.ghuriChatStyle(GhuriChatStyle(accent:, colors:,
-   fonts:, cornerRadius: …))` changes any of it.
+   fonts:, cornerRadius: …))` changes any of it. With an `accent`, the text on accent buttons is black or white,
+   whichever reads better in light and dark (or `onAccent:`); an app whose tint is light in dark mode passes `accent`.
+   From iOS 26 the title and subtitle are the system's (`navigationSubtitle`), centred in a sheet too.
 2. **Words.** `GhuriChatWords` (title, subtitle, starters), `labels` (the core's; every field is a `var`),
    `GhuriScreenWords`.
 3. **Own cards.** `GhuriChatSlots`: a confirm card's summary or a step's result by tool name, the empty mark, toolbar

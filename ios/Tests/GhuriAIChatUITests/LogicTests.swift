@@ -149,3 +149,50 @@ final class ProblemButtonsTests: XCTestCase {
         XCTAssertFalse(GhuriChatState(status: .loading).canWrite)
     }
 }
+
+/// The confirm card's readable values: the same cases as the core's ReadableTest.kt.
+final class ReadableTests: XCTestCase {
+    func testAPageBodyShowsItsWords() {
+        let body = "<h2>Contact</h2><p>Questions? Message us on <b>WhatsApp</b>,<br/>and call " +
+            "<mark data-check>your phone number</mark>.</p><ul><li>Sat&ndash;Thu</li><li>10&nbsp;am &amp; later</li></ul>"
+        XCTAssertEqual(GhuriReadable.text(body), "Contact\nQuestions? Message us on WhatsApp,\nand call your phone number.\n• Sat–Thu\n• 10 am & later")
+    }
+
+    func testScriptsStylesCommentsAndEntitiesAreHandled() {
+        XCTAssertEqual(
+            GhuriReadable.text("<style>p{color:red}</style><p>Hi &#8220;there&#x201D; &#128512; &lt;ok&gt; &unknown;</p><!-- note --><script>alert(1)</script>"),
+            "Hi “there” 😀 <ok> &unknown;"
+        )
+    }
+
+    func testValuesThatAreNotHtmlStayAsTheyAre() {
+        for v in ["Bosch BP-220", "a < b and c > d", "I <3 it", "  two  spaces  ", "line\n\nbreaks"] {
+            XCTAssertFalse(GhuriReadable.looksLikeHTML(v), v)
+            XCTAssertEqual(GhuriReadable.text(v), v)
+        }
+        XCTAssertTrue(GhuriReadable.looksLikeHTML("x <mark data-check>y</mark>"))
+    }
+
+    func testACardShowsTheWordsAndKeepsTheExactValue() {
+        let html = "<p>Call <mark data-check>us</mark>.</p>"
+        let a = GhuriPendingApproval(approvalId: "a", toolCallId: "t", toolName: "pages_update",
+                                     input: .object([(key: "body", value: .string(html))]))
+        XCTAssertEqual(a.rows.first?.value, "Call us.")
+        XCTAssertEqual(a.input?["body"], .string(html), "Exactly what will be sent is unchanged")
+    }
+}
+
+final class ContrastTests: XCTestCase {
+    func testTextOnTheAccentIsWhicheverReadsBetter() {
+        XCTAssertFalse(GhuriContrast.darkText(red: 0.61, green: 0.11, blue: 0.19), "brand red: white")
+        XCTAssertTrue(GhuriContrast.darkText(red: 0.92, green: 0.92, blue: 0.94), "ink in dark mode (light): black")
+        XCTAssertFalse(GhuriContrast.darkText(red: 0.1, green: 0.1, blue: 0.12), "ink in light mode (dark): white")
+        XCTAssertTrue(GhuriContrast.darkText(red: 1, green: 0.8, blue: 0.2), "yellow: black")
+    }
+
+    func testAnOwnOnAccentWins() {
+        XCTAssertEqual(GhuriChatStyle(accent: .white, onAccent: .red).onAccent(in: .dark), .red)
+        XCTAssertEqual(GhuriChatStyle(accent: .white).onAccent(in: .light), .black)
+        XCTAssertEqual(GhuriChatStyle().onAccent(in: .dark), .white, "the app's tint: white, as before")
+    }
+}

@@ -118,6 +118,15 @@ class InteractionTest {
     }
 
     @Test
+    fun aPageBodyReadsAsWordsAndItsTagsAreOnlyInTheExactValues() {
+        show(Fixtures.confirmPage)
+        rule.onNodeWithText("Questions? Message us on WhatsApp,", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("<mark", substring = true).assertDoesNotExist()
+        rule.onNodeWithText(en.exactValues).performScrollTo().performClick()
+        rule.onNodeWithText("<mark data-check>", substring = true).assertExists()
+    }
+
+    @Test
     fun aStarterSendsItsText() {
         val actions = show(Fixtures.empty)
         rule.onNodeWithText("Which parts are running low?").performClick()

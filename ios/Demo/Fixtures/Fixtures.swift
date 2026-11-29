@@ -119,6 +119,35 @@ enum Fixtures {
         title: "Brake pads for Axio"
     )
 
+    /// A page whose body is HTML (a store's `pages_update`): its words on the card, the tags only in the exact values.
+    static let pageBody = GhuriPendingApproval(
+        approvalId: "ap-page", toolCallId: "t-page", toolName: "pages_update", title: "Update page",
+        input: .object([
+            (key: "slug", value: .string("contact")),
+            (key: "title", value: .string("Contact us")),
+            (key: "body", value: .string(
+                "<h2>Visit the workshop</h2><p>Open Sat&ndash;Thu, 10&nbsp;am to 8 pm. Questions? Message us on " +
+                    "<b>WhatsApp</b>,<br/>and call <mark data-check>your phone number</mark>.</p>"
+            )),
+        ])
+    )
+
+    static let confirmPage = Frame(
+        name: "X_confirm_page",
+        state: GhuriChatState(
+            status: .awaitingApproval, conversationId: "c-site",
+            messages: [
+                user("u1", "Contact page e WhatsApp er kotha likho"),
+                GhuriMessage(id: "a1", role: .assistant, parts: [
+                    text("a1-t", "Here is the new contact page.", [.paragraph([.text("Here is the new contact page. It needs your OK.")])]),
+                    tool("t-page", "pages_update", "Update page", .awaitingApproval, approvalId: "ap-page"),
+                ]),
+            ],
+            pendingApprovals: [pageBody], canAttach: true
+        ),
+        title: "Website changes"
+    )
+
     private static let cars = ["Axio", "Corolla", "Premio", "Allion", "Fielder", "Noah", "Hiace", "Civic", "Vezel"]
 
     static let manyApprovals: [GhuriPendingApproval] = prices + stocks
@@ -378,7 +407,7 @@ enum Fixtures {
         title: "Website changes"
     )
 
-    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput, selections, selectionsBlocked, selectionsRefused]
+    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput, selections, selectionsBlocked, selectionsRefused, confirmPage]
 
     static func frame(_ name: String) -> Frame? { all.first { $0.name == name } }
 

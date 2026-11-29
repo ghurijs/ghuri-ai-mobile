@@ -158,12 +158,13 @@ private struct RoundButton: View {
     var quiet = false
     let action: () -> Void
     @Environment(\.ghuriChatStyle) private var style
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.body.weight(.bold))
-                .foregroundStyle(quiet ? style.colors.muted : style.onAccent)
+                .foregroundStyle(quiet ? style.colors.muted : style.onAccent(in: scheme))
                 .frame(width: 36, height: 36)
                 .background {
                     if quiet {

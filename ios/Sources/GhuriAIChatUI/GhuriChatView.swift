@@ -129,25 +129,17 @@ public struct GhuriChatContent: View {
             ComposerView(state: state, labels: labels, screenWords: screenWords)
         }
         .background(style.colors.background.ignoresSafeArea())
-        .navigationTitle(screenWords.chat)
+        .modifier(ChatHeader(
+            title: title ?? words.title,
+            subtitle: title != nil ? [words.title, words.subtitle].compactMap { $0 }.joined(separator: " · ") : words.subtitle,
+            backTitle: screenWords.chat
+        ))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 1) {
-                    Text(title ?? words.title).font(style.fonts.navigationTitle).foregroundStyle(style.colors.text)
-                        .lineLimit(1)
-                    let subtitle = title != nil ? [words.title, words.subtitle].compactMap { $0 }.joined(separator: " · ") : words.subtitle
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle).font(style.fonts.navigationSubtitle).foregroundStyle(style.colors.muted).lineLimit(1)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-            }
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button { listOpen = true } label: { Image(systemName: "clock").frame(width: 44, height: 44) }
+                Button { listOpen = true } label: { ToolbarIcon(systemName: "clock") }
                     .accessibilityLabel(labels.history)
-                Button { controller.newConversation() } label: { Image(systemName: "square.and.pencil").frame(width: 44, height: 44) }
+                Button { controller.newConversation() } label: { ToolbarIcon(systemName: "square.and.pencil") }
                     .accessibilityLabel(labels.newChat)
                 slots.toolbar
             }
@@ -169,6 +161,68 @@ public struct GhuriChatContent: View {
         .fullScreenCover(item: $opened) { picture in
             FullScreenPicture(image: picture.image, description: picture.description, closeLabel: labels.close) { opened = nil }
         }
+    }
+}
+
+/// The title and subtitle. From iOS 26 the system lays them out (`navigationSubtitle`): centred and clear of the
+/// toolbar's glass, also in a sheet. Before, a centred two-line title of the chat's own fonts.
+private struct ChatHeader: ViewModifier {
+    let title: String
+    let subtitle: String?
+    /// The back button's title on the conversation list before iOS 26.
+    let backTitle: String
+    @Environment(\.ghuriChatStyle) private var style
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if let subtitle, !subtitle.isEmpty {
+                content.navigationTitle(title).navigationSubtitle(subtitle)
+            } else {
+                content.navigationTitle(title)
+            }
+        } else {
+            legacy(content)
+        }
+        #else
+        legacy(content)
+        #endif
+    }
+
+    private func legacy(_ content: Content) -> some View {
+        content
+            .navigationTitle(backTitle)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(alignment: .center, spacing: 1) {
+                        Text(title).font(style.fonts.navigationTitle).foregroundStyle(style.colors.text)
+                            .lineLimit(1)
+                        if let subtitle, !subtitle.isEmpty {
+                            Text(subtitle).font(style.fonts.navigationSubtitle).foregroundStyle(style.colors.muted).lineLimit(1)
+                        }
+                    }
+                    .multilineTextAlignment(.center)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+}
+
+/// A toolbar button's symbol: the system's own size from iOS 26 (in the toolbar's glass), a 44 pt target before.
+private struct ToolbarIcon: View {
+    let systemName: String
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            Image(systemName: systemName)
+        } else {
+            Image(systemName: systemName).frame(width: 44, height: 44)
+        }
+        #else
+        Image(systemName: systemName).frame(width: 44, height: 44)
+        #endif
     }
 }
 

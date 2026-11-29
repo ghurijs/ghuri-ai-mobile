@@ -127,8 +127,10 @@ public struct GhuriChatFonts {
 public struct GhuriChatStyle {
     /// Buttons that act (Send, Confirm, Try again), links, the "Needs your OK" mark. Nil: the app's tint.
     public var accent: Color?
-    /// The text on an accent button.
-    public var onAccent: Color
+    /// The text on an accent button. Nil: black or white, whichever reads better on `accent` in the current light or
+    /// dark mode (white when `accent` is nil, i.e. the app's tint: an app whose tint is light in dark mode passes
+    /// `accent` or `onAccent`).
+    public var onAccent: Color?
     public var colors: GhuriChatColors
     public var fonts: GhuriChatFonts
     /// Cards (confirm, problems, full).
@@ -139,7 +141,7 @@ public struct GhuriChatStyle {
     public var photoRadius: CGFloat
 
     public init(
-        accent: Color? = nil, onAccent: Color = .white, colors: GhuriChatColors = GhuriChatColors(),
+        accent: Color? = nil, onAccent: Color? = nil, colors: GhuriChatColors = GhuriChatColors(),
         fonts: GhuriChatFonts = GhuriChatFonts(), cornerRadius: CGFloat = 16, bubbleRadius: CGFloat = 20,
         stepRadius: CGFloat = 10, buttonRadius: CGFloat = 12, photoRadius: CGFloat = 12
     ) {
@@ -152,6 +154,37 @@ public struct GhuriChatStyle {
         self.stepRadius = stepRadius
         self.buttonRadius = buttonRadius
         self.photoRadius = photoRadius
+    }
+}
+
+extension GhuriChatStyle {
+    /// The text colour on an accent fill in `scheme`.
+    func onAccent(in scheme: ColorScheme) -> Color {
+        if let onAccent { return onAccent }
+        guard let accent else { return .white }
+        return GhuriContrast.darkText(on: accent, in: scheme) ? .black : .white
+    }
+}
+
+enum GhuriContrast {
+    /// Whether black text reads better than white on `color` (WCAG contrast), with a dynamic colour resolved for `scheme`.
+    static func darkText(on color: Color, in scheme: ColorScheme) -> Bool {
+        let traits = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
+        let resolved = UIColor(color).resolvedColor(with: traits)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard resolved.getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
+        return darkText(red: r, green: g, blue: b)
+    }
+
+    /// Black on this colour has more contrast than white (sRGB components 0…1).
+    static func darkText(red: CGFloat, green: CGFloat, blue: CGFloat) -> Bool {
+        func linear(_ c: CGFloat) -> CGFloat {
+            let c = min(max(c, 0), 1)
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let l = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        // Contrast with black (l + 0.05) / 0.05 against white 1.05 / (l + 0.05): equal at l ≈ 0.179.
+        return (l + 0.05) * (l + 0.05) > 1.05 * 0.05
     }
 }
 

@@ -452,11 +452,13 @@ public struct GhuriPendingApproval: Sendable, Equatable, Identifiable {
 
     /// The change's lines: the product's preview, else the input's plain values (in order).
     public var rows: [(label: String, value: String)] {
+        let read = GhuriReadable.text
         if let changes = preview?.changes, !changes.isEmpty {
-            return changes.map { c in (c.label, c.current.map { "\($0) → \(c.next)" } ?? c.next) }
+            return changes.map { c in (c.label, c.current.map { "\(read($0)) → \(read(c.next))" } ?? read(c.next)) }
         }
         guard case let .object(pairs)? = input else { return [] }
-        return pairs.compactMap { pair in pair.value.plainText.map { (pair.key, $0) } }
+        // A page body (HTML) is shown as its words; the exact value is under "Exactly what will be sent".
+        return pairs.compactMap { pair in pair.value.plainText.map { (pair.key, read($0)) } }
     }
 }
 
