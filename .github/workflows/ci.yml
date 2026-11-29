@@ -88,6 +88,11 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: iOS simulator tests (SSE, markdown, handover, photo preparer)
         run: ./gradlew :chat:iosSimulatorArm64Test :chat:compileKotlinIosArm64 -PiosSimulator=${{ steps.sim.outputs.udid }} --console=plain
+      # On macOS, because the iOS klibs are built only there. No signing key and no upload: build/local-repo only.
+      - name: Publication dry run (both libraries, every target, to build/local-repo)
+        run: |
+          scripts/retry.sh ./gradlew publishAllPublicationsToLocalRepoRepository --console=plain
+          scripts/check-local-repo.sh
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4

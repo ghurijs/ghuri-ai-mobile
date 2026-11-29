@@ -1,3 +1,4 @@
+import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.kotlinCompose)
     alias(libs.plugins.roborazzi)
-    `maven-publish`
+    alias(libs.plugins.mavenPublish)
 }
 
 group = providers.gradleProperty("GROUP").get()
@@ -29,7 +30,6 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { it.systemProperty("robolectric.graphicsMode", "NATIVE") }
     }
-    publishing { singleVariant("release") { withSourcesJar() } }
 }
 
 dependencies {
@@ -64,24 +64,16 @@ if (!providers.gradleProperty("roborazzi.test.verify").isPresent && !providers.g
     tasks.withType<Test>().configureEach { systemProperty("roborazzi.test.record", "true") }
 }
 
-// publishToMavenLocal only, until the first release (docs/mobile-client.md, phase 4).
-publishing {
-    publications {
-        register<MavenPublication>("release") {
-            artifactId = "ai-chat-compose"
-            afterEvaluate { from(components["release"]) }
-            pom {
-                name.set("Ghuri AI chat screens for Jetpack Compose")
-                description.set("The ready-made Ghuri AI chat screen for Android, drawn from org.ghuri:ai-chat's state.")
-                url.set("https://github.com/ghurijs/ghuri-ai-mobile")
-                licenses {
-                    license {
-                        name.set("Apache-2.0")
-                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                    }
-                }
-                scm { url.set("https://github.com/ghurijs/ghuri-ai-mobile") }
-            }
-        }
-    }
+// Maven Central: the release variant (AAR) with its sources jar and an empty javadoc jar. Central accepts a
+// placeholder, and AGP's own javadoc task (an old Dokka) fails on this module ("PermittedSubclasses requires ASM9").
+// The rest is in the root build.gradle.kts. The dependency on :chat is published as org.ghuri:ai-chat, same version.
+mavenPublishing {
+    configure(AndroidSingleVariantLibrary(variant = "release", sourcesJar = true, publishJavadocJar = false))
+}
+val emptyJavadocJar by tasks.registering(Jar::class) {
+    archiveClassifier.set("javadoc")
+    isPreserveFileTimestamps = false
+}
+afterEvaluate {
+    publishing.publications.named<MavenPublication>("maven") { artifact(emptyJavadocJar) }
 }

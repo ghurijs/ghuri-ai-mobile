@@ -22,25 +22,24 @@ Licence: Apache-2.0.
 
 ## Adding it to an app
 
-Until the first release, build it and publish it to your machine's Maven repository:
-
-```bash
-./gradlew :chat:publishToMavenLocal
-```
-
-Then, in the app's KMP `shared` module (the one its SwiftUI app already uses):
+The libraries are on Maven Central from 0.1.0 (`docs/releasing.md` says how a release is made). In the app's KMP
+`shared` module (the one its SwiftUI app already uses):
 
 ```kotlin
 // settings.gradle.kts
-dependencyResolutionManagement { repositories { mavenLocal(); google(); mavenCentral() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 
 // shared/build.gradle.kts
 kotlin {
     sourceSets {
-        commonMain.dependencies { api("org.ghuri:ai-chat:0.1.0-SNAPSHOT") }
+        commonMain.dependencies { api("org.ghuri:ai-chat:0.1.0") }
     }
 }
 ```
+
+An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.1.0")`, which brings
+the core with it. Until 0.1.0 is on Maven Central, `./gradlew publishToMavenLocal` in this repository and `mavenLocal()`
+in the app's repositories give the same coordinates.
 
 `api` so the app's iOS framework exports the chat's types to Swift. An app must not link a second Kotlin framework:
 the chat reaches SwiftUI through the app's own one.
@@ -154,10 +153,10 @@ framework), and the screen reads it through a small protocol, `GhuriChatSource`.
 
 1. In the app's KMP `shared` module, export the core: `api("org.ghuri:ai-chat:…")` and, in `binaries.framework { }`,
    `export("org.ghuri:ai-chat:…")`. (`ios/shared/` is such a module, for the demo.)
-2. Add the package in Xcode (File › Add Package Dependencies…, this repository's URL, or the local folder until the
-   first release) and link `GhuriAIChatUI` to the app target.
-3. Copy `ios/Adapter/GhuriChatAdapter.swift` into the app target once. If the app's framework is not called `Shared`,
-   change its `import Shared` line; nothing else.
+2. Add the package in Xcode (File › Add Package Dependencies…, this repository's URL, "Up to Next Minor Version" from
+   `0.1.0`, the same version as `org.ghuri:ai-chat`) and link `GhuriAIChatUI` to the app target.
+3. Copy `ios/Adapter/GhuriChatAdapter.swift` (from the same version's tag) into the app target once. If the app's
+   framework is not called `Shared`, change its `import Shared` line; nothing else.
 
 ```swift
 let words = PlaceWords(place: LocalWord(en: "garage", bn: "গ্যারেজ"), screen: LocalWord(en: "app", bn: "অ্যাপ"))
