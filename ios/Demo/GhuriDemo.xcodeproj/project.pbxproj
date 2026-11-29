@@ -1,0 +1,649 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A311F1BC61F017CD8CD7558 /* GhuriAIChatUI in Frameworks */ = {isa = PBXBuildFile; productRef = C95CCACB23E8594F02B04252 /* GhuriAIChatUI */; };
+		0FCC0132D30866A83616DD1D /* UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB77A0ABC50B581BAF22DC1 /* UITestMode.swift */; };
+		197BDD82F02F462A0A9CE931 /* PreviewSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = F30EA9BFEB389C33C02727A0 /* PreviewSource.swift */; };
+		1B8E7A4925DC854BCD6F1AD9 /* Shared.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 09853E192375DEE8E327760A /* Shared.xcframework */; };
+		1D064139E10561E817B63D63 /* Shared.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 09853E192375DEE8E327760A /* Shared.xcframework */; };
+		25D7B29028FC5CFBF7472B77 /* DemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC579E7FBAB06AE7C129CD32 /* DemoApp.swift */; };
+		26473E1C84D377D4A0E7EEE1 /* GhuriAIChatUI in Frameworks */ = {isa = PBXBuildFile; productRef = F5BD03D57681E9018AA3DDC3 /* GhuriAIChatUI */; };
+		352BA6A47A69F2C562B6F64D /* Shared.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 09853E192375DEE8E327760A /* Shared.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		475586A249F726F9508EB319 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80B3112C0735F3C5FF84C91 /* SnapshotTests.swift */; };
+		7E5FD4561FC58D6543C079D9 /* InteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C52074B9B4BE6377EE1C198 /* InteractionTests.swift */; };
+		8EF16CD18E8C21183DDAC04B /* AdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894F0EF3639ACE23B68595AD /* AdapterTests.swift */; };
+		8F981B0F7E1C5833DD97FBB2 /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230CED558ADB3E987ACF333F /* Fixtures.swift */; };
+		B3D7A90C0ADE6DF7A0A60781 /* GoGarage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A9F7C0D78BDA67342949FD /* GoGarage.swift */; };
+		BC2AFC84AFE8E2F11A848023 /* GhuriChatAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F6D3E6A03AC5AB371C65D2 /* GhuriChatAdapter.swift */; };
+		DFBBF801EF7BF9A5654F989B /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230CED558ADB3E987ACF333F /* Fixtures.swift */; };
+		F0FDE1D0D5BD714C115A6453 /* GhuriChatAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F6D3E6A03AC5AB371C65D2 /* GhuriChatAdapter.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		753399F3561053DAFB3849AB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 70C7C9357A2EBC951EA29E16 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 07B469CAD9234142F44739E5;
+			remoteInfo = GhuriDemo;
+		};
+		AE2C1435E0D54B5E04F75749 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 70C7C9357A2EBC951EA29E16 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 07B469CAD9234142F44739E5;
+			remoteInfo = GhuriDemo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		02B4F7D00228D6F0F63B3EA4 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				352BA6A47A69F2C562B6F64D /* Shared.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		09853E192375DEE8E327760A /* Shared.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Shared.xcframework; path = ../shared/build/XCFrameworks/debug/Shared.xcframework; sourceTree = "<group>"; };
+		230CED558ADB3E987ACF333F /* Fixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fixtures.swift; sourceTree = "<group>"; };
+		25AA21EB968BB7AF85D42509 /* ghuri-ai-mobile */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ghuri-ai-mobile"; path = ../..; sourceTree = SOURCE_ROOT; };
+		4A290EBDACD893AB815474A2 /* GhuriDemoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GhuriDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		58152D5FF4D5AFDAF1E26B02 /* GhuriDemo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GhuriDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C52074B9B4BE6377EE1C198 /* InteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTests.swift; sourceTree = "<group>"; };
+		6622DE5955B2AB20D0DE34F7 /* GhuriDemoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GhuriDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		71CACA133BAD51D571699640 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		894F0EF3639ACE23B68595AD /* AdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterTests.swift; sourceTree = "<group>"; };
+		AC579E7FBAB06AE7C129CD32 /* DemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoApp.swift; sourceTree = "<group>"; };
+		CDB77A0ABC50B581BAF22DC1 /* UITestMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
+		D0F6D3E6A03AC5AB371C65D2 /* GhuriChatAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GhuriChatAdapter.swift; path = ../Adapter/GhuriChatAdapter.swift; sourceTree = "<group>"; };
+		D9A9F7C0D78BDA67342949FD /* GoGarage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoGarage.swift; sourceTree = "<group>"; };
+		F30EA9BFEB389C33C02727A0 /* PreviewSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSource.swift; sourceTree = "<group>"; };
+		F80B3112C0735F3C5FF84C91 /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9206C18D444F822DA4C8428B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A311F1BC61F017CD8CD7558 /* GhuriAIChatUI in Frameworks */,
+				1D064139E10561E817B63D63 /* Shared.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCAA5823A0563506FB319020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				26473E1C84D377D4A0E7EEE1 /* GhuriAIChatUI in Frameworks */,
+				1B8E7A4925DC854BCD6F1AD9 /* Shared.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C87C1813302A2440EA17E09 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				58152D5FF4D5AFDAF1E26B02 /* GhuriDemo.app */,
+				4A290EBDACD893AB815474A2 /* GhuriDemoTests.xctest */,
+				6622DE5955B2AB20D0DE34F7 /* GhuriDemoUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		176469342E4F107FC55CA359 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				25AA21EB968BB7AF85D42509 /* ghuri-ai-mobile */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		261B9466406E9C9FAB7BF292 /* Adapter */ = {
+			isa = PBXGroup;
+			children = (
+				D0F6D3E6A03AC5AB371C65D2 /* GhuriChatAdapter.swift */,
+			);
+			name = Adapter;
+			sourceTree = "<group>";
+		};
+		37FD685E4165FAC112FE602A /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				09853E192375DEE8E327760A /* Shared.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		3D49EB833985015DE150D1C1 = {
+			isa = PBXGroup;
+			children = (
+				261B9466406E9C9FAB7BF292 /* Adapter */,
+				84BAA8C1B2787584EE23141B /* Fixtures */,
+				828688C1C2664135529D29A8 /* GhuriDemo */,
+				51326468789679B0AE559CB1 /* GhuriDemoTests */,
+				83BEAD3A9E6C7FB285FD0458 /* GhuriDemoUITests */,
+				176469342E4F107FC55CA359 /* Packages */,
+				37FD685E4165FAC112FE602A /* Frameworks */,
+				0C87C1813302A2440EA17E09 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		51326468789679B0AE559CB1 /* GhuriDemoTests */ = {
+			isa = PBXGroup;
+			children = (
+				894F0EF3639ACE23B68595AD /* AdapterTests.swift */,
+				F80B3112C0735F3C5FF84C91 /* SnapshotTests.swift */,
+			);
+			path = GhuriDemoTests;
+			sourceTree = "<group>";
+		};
+		828688C1C2664135529D29A8 /* GhuriDemo */ = {
+			isa = PBXGroup;
+			children = (
+				AC579E7FBAB06AE7C129CD32 /* DemoApp.swift */,
+				D9A9F7C0D78BDA67342949FD /* GoGarage.swift */,
+				71CACA133BAD51D571699640 /* Info.plist */,
+				F30EA9BFEB389C33C02727A0 /* PreviewSource.swift */,
+				CDB77A0ABC50B581BAF22DC1 /* UITestMode.swift */,
+			);
+			path = GhuriDemo;
+			sourceTree = "<group>";
+		};
+		83BEAD3A9E6C7FB285FD0458 /* GhuriDemoUITests */ = {
+			isa = PBXGroup;
+			children = (
+				5C52074B9B4BE6377EE1C198 /* InteractionTests.swift */,
+			);
+			path = GhuriDemoUITests;
+			sourceTree = "<group>";
+		};
+		84BAA8C1B2787584EE23141B /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				230CED558ADB3E987ACF333F /* Fixtures.swift */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		07B469CAD9234142F44739E5 /* GhuriDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5FCE6732147F4A1914247E17 /* Build configuration list for PBXNativeTarget "GhuriDemo" */;
+			buildPhases = (
+				9745FC6C43797FF2139B1247 /* Sources */,
+				9206C18D444F822DA4C8428B /* Frameworks */,
+				02B4F7D00228D6F0F63B3EA4 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GhuriDemo;
+			packageProductDependencies = (
+				C95CCACB23E8594F02B04252 /* GhuriAIChatUI */,
+			);
+			productName = GhuriDemo;
+			productReference = 58152D5FF4D5AFDAF1E26B02 /* GhuriDemo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7F8F35A795CC9450A3181E38 /* GhuriDemoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB553DB2D4F19BBC64BC656D /* Build configuration list for PBXNativeTarget "GhuriDemoTests" */;
+			buildPhases = (
+				A2F7CEC23339E114313644B1 /* Sources */,
+				CCAA5823A0563506FB319020 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E6FD32E02FA977D131DE6F61 /* PBXTargetDependency */,
+			);
+			name = GhuriDemoTests;
+			packageProductDependencies = (
+				F5BD03D57681E9018AA3DDC3 /* GhuriAIChatUI */,
+			);
+			productName = GhuriDemoTests;
+			productReference = 4A290EBDACD893AB815474A2 /* GhuriDemoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A74CE6CF6E8543C8A7466818 /* GhuriDemoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E835123CB50C8FAA14CEBD5D /* Build configuration list for PBXNativeTarget "GhuriDemoUITests" */;
+			buildPhases = (
+				E66330CC8D54AF3EFAC72F8A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				449C1A1CB9F044DA752CD8B5 /* PBXTargetDependency */,
+			);
+			name = GhuriDemoUITests;
+			packageProductDependencies = (
+			);
+			productName = GhuriDemoUITests;
+			productReference = 6622DE5955B2AB20D0DE34F7 /* GhuriDemoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		70C7C9357A2EBC951EA29E16 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					07B469CAD9234142F44739E5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					7F8F35A795CC9450A3181E38 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					A74CE6CF6E8543C8A7466818 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = 07B469CAD9234142F44739E5;
+					};
+				};
+			};
+			buildConfigurationList = EFE42F40987D1C03978D8004 /* Build configuration list for PBXProject "GhuriDemo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3D49EB833985015DE150D1C1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EBB6154EF982374162E968DE /* XCLocalSwiftPackageReference "../.." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0C87C1813302A2440EA17E09 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				07B469CAD9234142F44739E5 /* GhuriDemo */,
+				A74CE6CF6E8543C8A7466818 /* GhuriDemoUITests */,
+				7F8F35A795CC9450A3181E38 /* GhuriDemoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9745FC6C43797FF2139B1247 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				25D7B29028FC5CFBF7472B77 /* DemoApp.swift in Sources */,
+				8F981B0F7E1C5833DD97FBB2 /* Fixtures.swift in Sources */,
+				F0FDE1D0D5BD714C115A6453 /* GhuriChatAdapter.swift in Sources */,
+				B3D7A90C0ADE6DF7A0A60781 /* GoGarage.swift in Sources */,
+				197BDD82F02F462A0A9CE931 /* PreviewSource.swift in Sources */,
+				0FCC0132D30866A83616DD1D /* UITestMode.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A2F7CEC23339E114313644B1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8EF16CD18E8C21183DDAC04B /* AdapterTests.swift in Sources */,
+				DFBBF801EF7BF9A5654F989B /* Fixtures.swift in Sources */,
+				BC2AFC84AFE8E2F11A848023 /* GhuriChatAdapter.swift in Sources */,
+				475586A249F726F9508EB319 /* SnapshotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E66330CC8D54AF3EFAC72F8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E5FD4561FC58D6543C079D9 /* InteractionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		449C1A1CB9F044DA752CD8B5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 07B469CAD9234142F44739E5 /* GhuriDemo */;
+			targetProxy = 753399F3561053DAFB3849AB /* PBXContainerItemProxy */;
+		};
+		E6FD32E02FA977D131DE6F61 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 07B469CAD9234142F44739E5 /* GhuriDemo */;
+			targetProxy = AE2C1435E0D54B5E04F75749 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0238ADF92726F11EF7553693 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../shared/build/XCFrameworks/debug\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GhuriDemo/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		0C7A7F589AD2A08EEFA9871C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../shared/build/XCFrameworks/debug\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GhuriDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GhuriDemo";
+			};
+			name = Release;
+		};
+		3160F73D691C3110EA8BC487 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GhuriDemo;
+			};
+			name = Release;
+		};
+		4E0BE82B8F68EB8AEAE24F8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7F15929C95B5FFB0700D674D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../shared/build/XCFrameworks/debug\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GhuriDemo/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		89460B064C471145D3C3258A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GhuriDemo;
+			};
+			name = Debug;
+		};
+		BA2E14DB2DC901C6CEDAA845 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"../shared/build/XCFrameworks/debug\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.ghuri.ai.demo.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GhuriDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GhuriDemo";
+			};
+			name = Debug;
+		};
+		EBEB1FEC06EC125B3ACE17E6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5FCE6732147F4A1914247E17 /* Build configuration list for PBXNativeTarget "GhuriDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0238ADF92726F11EF7553693 /* Debug */,
+				7F15929C95B5FFB0700D674D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CB553DB2D4F19BBC64BC656D /* Build configuration list for PBXNativeTarget "GhuriDemoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA2E14DB2DC901C6CEDAA845 /* Debug */,
+				0C7A7F589AD2A08EEFA9871C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E835123CB50C8FAA14CEBD5D /* Build configuration list for PBXNativeTarget "GhuriDemoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89460B064C471145D3C3258A /* Debug */,
+				3160F73D691C3110EA8BC487 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EFE42F40987D1C03978D8004 /* Build configuration list for PBXProject "GhuriDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E0BE82B8F68EB8AEAE24F8C /* Debug */,
+				EBEB1FEC06EC125B3ACE17E6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		EBB6154EF982374162E968DE /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C95CCACB23E8594F02B04252 /* GhuriAIChatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GhuriAIChatUI;
+		};
+		F5BD03D57681E9018AA3DDC3 /* GhuriAIChatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GhuriAIChatUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 70C7C9357A2EBC951EA29E16 /* Project object */;
+}

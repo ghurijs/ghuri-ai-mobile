@@ -18,3 +18,5 @@ dependencyResolutionManagement {
 include(":chat")
 include(":chat-compose")
 include(":demo")
+include(":ios-shared")
+project(":ios-shared").projectDir = file("ios/shared")

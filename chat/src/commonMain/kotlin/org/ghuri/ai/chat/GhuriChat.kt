@@ -247,6 +247,8 @@ private class FileEntry(val source: PhotoSource) {
  * chat.send("Katan er stock 20 kore dao")
  * ```
  */
+// Every public suspend function is @Throws(Exception::class): from Swift, a failure (a cancelled call, the product's
+// backend failing in end(), a list that could not load) then arrives as an Error instead of ending the app.
 public class GhuriChat internal constructor(
     config: GhuriChatConfig,
     private val sessions: SessionProvider,
@@ -457,6 +459,7 @@ public class GhuriChat internal constructor(
      * Send a message with the photos that finished uploading. Waiting changes, if any, are cancelled by it (Ghuri AI
      * closes them). Nothing is sent while a photo is still being prepared or uploaded.
      */
+    @Throws(Exception::class)
     public suspend fun send(text: String): Unit = confined {
         val message = text.trim()
         val ready = st.uploads.filter { it.status == UploadStatus.Ready && it.attachment != null }
@@ -525,6 +528,7 @@ public class GhuriChat internal constructor(
      * The widget asks only when it can upload or point at its page; a phone has no page selections, and the paused flag
      * matters to every app, so this always asks.
      */
+    @Throws(Exception::class)
     public suspend fun loadCapabilities(): Unit = confined {
         capabilitiesWanted = true
         if (policy != null) return@confined
@@ -571,9 +575,11 @@ public class GhuriChat internal constructor(
      * product. A refused one stays as a failed chip the user can remove. Returns its upload id, or null where photos
      * are not offered.
      */
+    @Throws(Exception::class)
     public suspend fun addPhoto(photo: PhotoSource): String? = addPhotos(listOf(photo)).firstOrNull()
 
     /** [addPhoto] for several photos at once (the widget's `addFiles`); returns their upload ids. */
+    @Throws(Exception::class)
     public suspend fun addPhotos(photos: List<PhotoSource>): List<String> = confined {
         if (!st.canAttach || this.photos == null) return@confined emptyList()
         val limits = attachmentLimits()
@@ -604,6 +610,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Take a photo off the message being written (stops its upload). */
+    @Throws(Exception::class)
     public suspend fun removeUpload(id: String): Unit = confined {
         val u = upload(id) ?: return@confined
         u.attachment?.let { discard(it) }
@@ -613,6 +620,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Upload a photo again after it failed to upload. */
+    @Throws(Exception::class)
     public suspend fun retryUpload(id: String): Unit = confined {
         val u = upload(id)
         if (u?.status != UploadStatus.Failed || u.error != UploadError.Upload || id !in files) return@confined
@@ -711,6 +719,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Confirm or cancel the waiting changes: one decision for each, sent together. */
+    @Throws(Exception::class)
     public suspend fun decide(decisions: List<Decision>): Unit = confined {
         val id = st.conversationId
         if (id == null || busy() || st.pendingApprovals.isEmpty()) return@confined
@@ -756,6 +765,7 @@ public class GhuriChat internal constructor(
      * Take back "Allow for this conversation" for a tool: its next call asks again. Returns whether Ghuri AI took it
      * back (false: nothing was in force, or the request failed; the problem then says why).
      */
+    @Throws(Exception::class)
     public suspend fun revokeAllowance(toolName: String): Boolean = confined {
         val id = st.conversationId ?: return@confined false
         try {
@@ -783,6 +793,7 @@ public class GhuriChat internal constructor(
      * Confirm every waiting change. [allowForConversation]: also "Allow for this conversation" (only from a tap on a
      * card that offers it).
      */
+    @Throws(Exception::class)
     public suspend fun approveAll(allowForConversation: Boolean = false): Unit = confined {
         decide(
             st.pendingApprovals.map {
@@ -792,14 +803,17 @@ public class GhuriChat internal constructor(
     }
 
     /** Cancel every waiting change. */
+    @Throws(Exception::class)
     public suspend fun rejectAll(reason: String? = null): Unit = confined {
         decide(st.pendingApprovals.map { Decision(it.approvalId, approved = false, reason = reason?.ifEmpty { null }) })
     }
 
     /** Stop the reply being written (Ghuri AI stops the turn; what finished is kept). */
+    @Throws(Exception::class)
     public suspend fun stop(): Unit = confined { controller?.abort() }
 
     /** Run the action that failed again (Try again). */
+    @Throws(Exception::class)
     public suspend fun retry(): Unit = confined {
         val action = retryAction
         if (action == null || busy()) return@confined
@@ -808,9 +822,11 @@ public class GhuriChat internal constructor(
         action()
     }
 
+    @Throws(Exception::class)
     public suspend fun dismissProblem(): Unit = confined { changed { problem = null } }
 
     /** "Try again" on a paused assistant: let the user send once more. If it is still paused, Ghuri AI refuses again. */
+    @Throws(Exception::class)
     public suspend fun resumeAfterPause(): Unit = confined {
         changed {
             problem = null
@@ -823,6 +839,7 @@ public class GhuriChat internal constructor(
      * the new conversation opens with it. Not while a change is waiting, and a conversation already continued just
      * opens where it went on.
      */
+    @Throws(Exception::class)
     public suspend fun continueConversation(): Unit = confined {
         val id = st.conversationId
         if (id == null || st.continuing || busy()) return@confined
@@ -859,6 +876,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Start a new conversation (the next message creates it). */
+    @Throws(Exception::class)
     public suspend fun newConversation(): Unit = confined {
         reset()
         // Ask again only when the app already asked (the chat is shown): a hidden chat starts no session.
@@ -878,6 +896,7 @@ public class GhuriChat internal constructor(
     }
 
     /** The user's conversations in this product and tenant, newest first. Throws [GhuriChatException]. */
+    @Throws(Exception::class)
     public suspend fun listConversations(limit: Int = 30, offset: Int = 0): ConversationList = confined {
         try {
             json.decodeFromJsonElement<ConversationList>(jsonRequest("/v1/conversations?limit=$limit&offset=$offset"))
@@ -889,6 +908,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Open a saved conversation, including any change still waiting for a decision. */
+    @Throws(Exception::class)
     public suspend fun openConversation(id: String): Unit = confined {
         generation += 1
         val generation = this.generation
@@ -957,6 +977,7 @@ public class GhuriChat internal constructor(
     }
 
     /** Load the open conversation again (after a reply was cut off). */
+    @Throws(Exception::class)
     public suspend fun reload(): Unit = confined { st.conversationId?.let { openConversation(it) } }
 
     /**
@@ -1000,6 +1021,7 @@ public class GhuriChat internal constructor(
      * conversation is reloaded (waiting confirm cards, finished steps, a new `continuedIn`); what the app takes
      * (photos, paused) is asked again.
      */
+    @Throws(Exception::class)
     public suspend fun appForeground(): Unit = confined {
         val away = backgroundAt?.let { now() - it }
         backgroundAt = null
@@ -1015,12 +1037,14 @@ public class GhuriChat internal constructor(
      * The app left the screen. On iOS a reply being written gets the system's background time (about 30 s) to finish;
      * on Android the process keeps running. Nothing else runs in the background.
      */
+    @Throws(Exception::class)
     public suspend fun appBackground(): Unit = confined {
         backgroundAt = now()
         if (st.status == ChatStatus.Sending || st.status == ChatStatus.Streaming) grace.begin()
     }
 
     /** End the session through the product (logout, switching garage or store) and forget everything. */
+    @Throws(Exception::class)
     public suspend fun end(): Unit = confined {
         controller?.abort()
         val session = this.session

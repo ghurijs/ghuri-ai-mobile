@@ -1,0 +1,92 @@
+# The demo app (never published, not for the App Store) and the iOS tests. Generated with XcodeGen
+# (`xcodegen generate` in ios/Demo); the generated GhuriDemo.xcodeproj is committed, so building needs only Xcode.
+# Simulator builds are signed "to run locally" (ad hoc, "-"): no team, certificate or signing identity.
+name: GhuriDemo
+options:
+  bundleIdPrefix: org.ghuri.ai
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  GhuriAIChatUI:
+    path: ../..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # The Kotlin framework has arm64 slices only (device and Apple-silicon simulator), like the core.
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+targets:
+  GhuriDemo:
+    type: application
+    platform: iOS
+    sources:
+      - path: GhuriDemo
+      # The adapter, used as an app adds it: unchanged, with `import Shared`.
+      - path: ../Adapter/GhuriChatAdapter.swift
+        group: Adapter
+      - path: Fixtures
+    dependencies:
+      - package: GhuriAIChatUI
+      - framework: ../shared/build/XCFrameworks/debug/Shared.xcframework
+        embed: true
+    info:
+      path: GhuriDemo/Info.plist
+      properties:
+        CFBundleDisplayName: Ghuri AI demo
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: Take a photo to show the assistant (it is uploaded to GoGarageBD, never to Ghuri AI).
+        CFBundleLocalizations: [en, bn]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.ghuri.ai.demo
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+  GhuriDemoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: GhuriDemoUITests
+    dependencies:
+      - target: GhuriDemo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.ghuri.ai.demo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: GhuriDemo
+  GhuriDemoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GhuriDemoTests
+      - path: ../Adapter/GhuriChatAdapter.swift
+        group: Adapter
+      # The fixed states, compiled again here (the tests have their own copy of the package's types).
+      - path: Fixtures
+    resources: []
+    dependencies:
+      - target: GhuriDemo
+      - package: GhuriAIChatUI
+      - framework: ../shared/build/XCFrameworks/debug/Shared.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.ghuri.ai.demo.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/GhuriDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/GhuriDemo
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  GhuriDemo:
+    build:
+      targets:
+        GhuriDemo: all
+        GhuriDemoTests: [test]
+        GhuriDemoUITests: [test]
+    test:
+      targets: [GhuriDemoTests, GhuriDemoUITests]
+      gatherCoverageData: false
