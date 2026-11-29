@@ -121,8 +121,10 @@ enum Fixtures {
 
     private static let cars = ["Axio", "Corolla", "Premio", "Allion", "Fielder", "Noah", "Hiace", "Civic", "Vezel"]
 
-    static let manyApprovals: [GhuriPendingApproval] =
-        (0..<18).map { i in
+    static let manyApprovals: [GhuriPendingApproval] = prices + stocks
+
+    private static let prices: [GhuriPendingApproval] =
+        (0..<18).map { (i: Int) -> GhuriPendingApproval in
             GhuriPendingApproval(
                 approvalId: "price-\(i)", toolCallId: "tp-\(i)", toolName: "update_service_price", title: "Update service price",
                 input: obj([("job", .number(String(1042 + i * 3))), ("part", .string("oil-filter")), ("price", .number("520"))]),
@@ -131,12 +133,18 @@ enum Fixtures {
                     changes: [.init(label: "Oil filter", current: "Tk 450", next: "520")]
                 )
             )
-        } + (0..<5).map { i in
+        }
+
+    private static let shelves = ["B2", "B3", "C1", "van", "desk"]
+    private static let stockSummaries = ["Oil filter · shelf B2", "Oil filter · shelf B3", "Oil filter · shelf C1", "Oil filter · van", "Oil filter · front desk"]
+
+    private static let stocks: [GhuriPendingApproval] =
+        (0..<5).map { (i: Int) -> GhuriPendingApproval in
             GhuriPendingApproval(
                 approvalId: "stock-\(i)", toolCallId: "ts-\(i)", toolName: "adjust_part_stock", title: "Adjust part stock",
-                input: obj([("part", .string("oil-filter")), ("shelf", .string(["B2", "B3", "C1", "van", "desk"][i])), ("delta", .number("-1"))]),
+                input: obj([("part", .string("oil-filter")), ("shelf", .string(shelves[i])), ("delta", .number("-1"))]),
                 preview: GhuriChangePreview(
-                    summary: ["Oil filter · shelf B2", "Oil filter · shelf B3", "Oil filter · shelf C1", "Oil filter · van", "Oil filter · front desk"][i],
+                    summary: stockSummaries[i],
                     changes: [.init(label: "Stock", current: "now \(6 - i)", next: "\(5 - i)")]
                 )
             )
@@ -208,6 +216,14 @@ enum Fixtures {
         drawn: "light_bn"
     )
 
+    private static let reminders: [GhuriMessagePart] = {
+        var parts: [GhuriMessagePart] = (0..<24).map { (i: Int) -> GhuriMessagePart in
+            tool("r\(i)", "send_service_reminder", "Send service reminder", .done, input: [("customer", "C-\(i)")])
+        }
+        parts.append(text("a1-t", "Done", [.paragraph([.text("Done: reminders went to all 24 customers due this month.")])]))
+        return parts
+    }()
+
     /// I7: the conversation is full; continue in a new one (dark in the mockup).
     static let full = Frame(
         name: "I7_full",
@@ -215,9 +231,7 @@ enum Fixtures {
             conversationId: "c-service",
             messages: [
                 user("u1", "Ebar baki 12 ta gari r reminder pathao"),
-                GhuriMessage(id: "a1", role: .assistant, parts:
-                    (0..<24).map { tool("r\($0)", "send_service_reminder", "Send service reminder", .done, input: [("customer", "C-\($0)")]) }
-                    + [text("a1-t", "Done", [.paragraph([.text("Done: reminders went to all 24 customers due this month.")])])]),
+                GhuriMessage(id: "a1", role: .assistant, parts: reminders),
             ],
             problem: GhuriProblem(.conversationFull), canAttach: true, full: true
         ),
