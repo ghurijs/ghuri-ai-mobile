@@ -14,7 +14,8 @@ struct ComposerView: View {
     @State private var pickerShown = false
     @State private var cameraShown = false
     @State private var sourceChoice = false
-    @FocusState private var focused: Bool
+    /// The message field's focus, held by the chat view so a tap or a scroll on the messages can close the keyboard.
+    var focused: FocusState<Bool>.Binding
 
     var body: some View {
         let writable = state.canWrite
@@ -83,7 +84,7 @@ struct ComposerView: View {
                     TextField(placeholder, text: $controller.draft, axis: .vertical)
                         .font(style.fonts.body)
                         .lineLimit(1...6)
-                        .focused($focused)
+                        .focused(focused)
                         .disabled(!writable)
                         .padding(.leading, 14)
                         .padding(.vertical, 11)
@@ -94,7 +95,11 @@ struct ComposerView: View {
                         RoundButton(systemImage: "stop.fill", label: labels.stop, enabled: true) { controller.stop() }
                             .accessibilityIdentifier(GhuriChatIdentifiers.stop)
                     } else {
-                        RoundButton(systemImage: "arrow.up", label: labels.send, enabled: canSend, quiet: !writable) { controller.sendDraft() }
+                        RoundButton(systemImage: "arrow.up", label: labels.send, enabled: canSend, quiet: !writable) {
+                            // Sent: the keyboard goes, so the reply (and the app's tab bar) can be seen.
+                            focused.wrappedValue = false
+                            controller.sendDraft()
+                        }
                             .accessibilityIdentifier(GhuriChatIdentifiers.send)
                     }
                 }

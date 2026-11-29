@@ -9,6 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -124,6 +128,35 @@ class InteractionTest {
         rule.onNodeWithText("<mark", substring = true).assertDoesNotExist()
         rule.onNodeWithText(en.exactValues).performScrollTo().performClick()
         rule.onNodeWithText("<mark data-check>", substring = true).assertExists()
+    }
+
+    @Test
+    fun theKeyboardClosesOnATapOnTheMessagesADragAndSending() {
+        show(Fixtures.allowed)
+        val field = rule.onNodeWithTag(GhuriChatTags.COMPOSER)
+        field.performClick().assertIsFocused()
+        rule.onNodeWithTag(GhuriChatTags.MESSAGES).performClick()
+        field.assertIsNotFocused()
+
+        field.performClick().assertIsFocused()
+        rule.onNodeWithTag(GhuriChatTags.MESSAGES).performTouchInput { swipeDown() }
+        field.assertIsNotFocused()
+
+        field.performClick().performTextInput("one more set")
+        rule.onNodeWithTag(GhuriChatTags.SEND).performClick()
+        field.assertIsNotFocused()
+    }
+
+    // The tap that closes the keyboard on the empty screen does not take the starters' taps. (Whether focus goes is
+    // checked on the conversation above: under Robolectric, the empty screen's field gets focus back when another test
+    // ran first in the same class, which a phone in touch mode does not do.)
+    @Test
+    fun onTheEmptyScreenATapOnTheTextDoesNotBlockTheStarters() {
+        val actions = show(Fixtures.empty)
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performClick()
+        rule.onNodeWithText(en.emptyTitle).performClick()
+        rule.onNodeWithText("Which parts are running low?").performClick()
+        assertEquals(listOf("send:Which parts are running low?"), actions.calls)
     }
 
     @Test

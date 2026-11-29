@@ -104,6 +104,7 @@ public struct GhuriChatContent: View {
     @Environment(\.ghuriChatSlots) private var slots
     @State private var listOpen = false
     @State private var opened: OpenedPicture?
+    @FocusState private var composerFocused: Bool
 
     public init(labels: GhuriLabels, words: GhuriChatWords = GhuriChatWords(), screenWords: GhuriScreenWords) {
         self.labels = labels
@@ -126,7 +127,10 @@ public struct GhuriChatContent: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            ComposerView(state: state, labels: labels, screenWords: screenWords)
+            // A tap anywhere on the messages closes the keyboard (buttons there still work).
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
+            ComposerView(state: state, labels: labels, screenWords: screenWords, focused: $composerFocused)
         }
         .background(style.colors.background.ignoresSafeArea())
         .modifier(ChatHeader(
@@ -280,7 +284,17 @@ private struct EmptyChatView: View {
                 .padding(.horizontal, 20)
                 .frame(minHeight: geo.size.height)
             }
+            // Dragging the empty screen closes the keyboard too, even when everything fits.
+            .scrollDismissesKeyboard(.interactively)
+            .modifier(AlwaysBounce())
         }
+    }
+}
+
+/// A scroll view that can be dragged even when its content fits (so a drag can close the keyboard).
+private struct AlwaysBounce: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) { content.scrollBounceBehavior(.always) } else { content }
     }
 }
 

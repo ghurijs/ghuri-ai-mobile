@@ -7,7 +7,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -156,7 +160,9 @@ private fun ChatPane(
             extra = slots.topBarActions,
         )
         if (open) HorizontalDivider(color = colors.outline)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        val focus = LocalFocusManager.current
+        // A tap on the messages closes the keyboard (buttons there still work: they take their own taps).
+        Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }) {
             when {
                 state.status == ChatStatus.Loading && state.messages.isEmpty() -> Loading(labels)
                 !open -> EmptyState(state, labels, actions, words, slots)
@@ -241,8 +247,17 @@ private fun EmptyState(
 ) {
     val colors = GhuriChatTheme.colors
     val canSend = canWrite(state)
+    val scroll = rememberScrollState()
+    val focus = LocalFocusManager.current
+    LaunchedEffect(scroll) {
+        scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) focus.clearFocus() }
+    }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } }
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -339,6 +354,11 @@ internal fun canWrite(state: ChatState): Boolean =
 private fun Conversation(state: ChatState, labels: Labels, actions: GhuriChatActions, slots: GhuriChatSlots) {
     val listState = rememberLazyListState()
     var follow by remember { mutableStateOf(true) }
+    val focus = LocalFocusManager.current
+    // The user dragging the messages closes the keyboard; the list following a reply does not.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { if (it is DragInteraction.Start) focus.clearFocus() }
+    }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect { moving -> if (!moving) follow = !listState.canScrollForward }
     }

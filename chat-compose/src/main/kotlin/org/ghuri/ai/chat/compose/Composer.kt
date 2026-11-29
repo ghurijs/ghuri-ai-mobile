@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +106,7 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
     }
 
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     fun take(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -220,6 +222,8 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
                 }
             } else {
                 RoundButton(labels.send, Modifier.testTag(GhuriChatTags.SEND), enabled = canSend, onClick = {
+                    // Sent: the keyboard goes, so the reply can be seen (as on iOS).
+                    focusManager.clearFocus()
                     actions.send(draft)
                     unsent = draft
                     draft = ""
