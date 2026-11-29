@@ -60,6 +60,7 @@ import org.ghuri.ai.chat.ChatMessage
 import org.ghuri.ai.chat.Labels
 import org.ghuri.ai.chat.MessagePart
 import org.ghuri.ai.chat.Role
+import org.ghuri.ai.chat.SelectionsPart
 import org.ghuri.ai.chat.StepCounts
 import org.ghuri.ai.chat.TextPart
 import org.ghuri.ai.chat.ToolPart
@@ -80,6 +81,7 @@ private fun UserMessage(message: ChatMessage, labels: Labels) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (part in message.parts) {
             when (part) {
+                is SelectionsPart -> SentSelections(part, labels)
                 is AttachmentsPart -> SentPhotos(part, labels)
                 is TextPart -> Box(
                     Modifier

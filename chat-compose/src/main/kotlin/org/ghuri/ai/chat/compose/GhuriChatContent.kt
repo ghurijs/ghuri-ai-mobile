@@ -74,6 +74,8 @@ public object GhuriChatTags {
     public const val CONFIRM_CARD: String = "ghuri-confirm-card"
     public const val PROBLEM: String = "ghuri-problem"
     public const val CONVERSATIONS: String = "ghuri-conversations"
+    /** The selections waiting above the composer. */
+    public const val SELECTIONS: String = "ghuri-selections"
 }
 
 /**

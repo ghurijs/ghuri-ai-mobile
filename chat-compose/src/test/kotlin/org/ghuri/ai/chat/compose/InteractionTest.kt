@@ -71,6 +71,53 @@ class InteractionTest {
     }
 
     @Test
+    fun selectionsNeedWordsAndTheirChipsRemoveThemselves() {
+        val actions = show(Fixtures.selections)
+        rule.onNodeWithText(en.selectionsNeedWords).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsNotEnabled()
+        rule.onNodeWithContentDescription("${en.removeSelection}: Image “Workshop front” · Gallery.tsx")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+        assertEquals(listOf("removeSelection:s2"), actions.calls)
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("Make it bigger")
+        rule.onNodeWithText(en.selectionsNote(3)).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsEnabled().performClick()
+        assertEquals(listOf("removeSelection:s2", "send:Make it bigger"), actions.calls)
+        // The sent message's chip has no remove button.
+        rule.onNodeWithText("Heading “Brake service” · Hero.tsx").assertIsDisplayed()
+        rule.onNodeWithContentDescription("${en.removeSelection}: Heading “Brake service” · Hero.tsx").assertDoesNotExist()
+    }
+
+    @Test
+    fun aConversationThatCannotTakeSelectionsSaysSoAndOffersANewOne() {
+        val actions = show(Fixtures.selectionsBlocked, bangla = true)
+        rule.onNodeWithText(bn.selectionsNotHere).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("এটা বড় করো")
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsNotEnabled()
+        rule.onNodeWithText(bn.newConversation).performClick()
+        assertEquals(listOf("new"), actions.calls)
+    }
+
+    @Test
+    fun refusedSelectionsGiveTheWordsBack() {
+        val actions = FakeActions()
+        var state by mutableStateOf(Fixtures.selections.state)
+        rule.setContent {
+            MaterialTheme(colorScheme = LightScheme) {
+                GhuriChatContent(state = state, labels = en, actions = actions)
+            }
+        }
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("Make it bigger")
+        rule.onNodeWithTag(GhuriChatTags.SEND).performClick()
+        rule.onNodeWithText("Make it bigger").assertDoesNotExist()
+        state = state.copy(status = org.ghuri.ai.chat.ChatStatus.Sending, selections = emptyList())
+        rule.waitForIdle()
+        state = Fixtures.selectionsRefused.state
+        rule.waitForIdle()
+        rule.onNodeWithText("Make it bigger").assertIsDisplayed()
+    }
+
+    @Test
     fun aStarterSendsItsText() {
         val actions = show(Fixtures.empty)
         rule.onNodeWithText("Which parts are running low?").performClick()

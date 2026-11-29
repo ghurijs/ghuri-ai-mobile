@@ -36,6 +36,7 @@ import org.ghuri.ai.chat.Decision
 import org.ghuri.ai.chat.GhuriChat
 import org.ghuri.ai.chat.Labels
 import org.ghuri.ai.chat.PhotoSource
+import org.ghuri.ai.chat.SELECTION_MAX
 
 /**
  * What the screen asks of the chat. [GhuriChatScreen] binds it to a [GhuriChat]; tests and apps that drive the
@@ -62,6 +63,10 @@ public interface GhuriChatActions {
     public fun retryUpload(id: String)
     /** Null: photos are not offered. */
     public fun attachmentLimits(): AttachmentLimits?
+    /** Take a selection out of the message being written (its chip's remove button). */
+    public fun removeSelection(id: String) {}
+    /** Most selections one message may carry here, for the note under the chips. */
+    public fun selectionLimit(): Int = SELECTION_MAX
 }
 
 /**
@@ -118,6 +123,8 @@ public class GhuriChatController(private val chat: GhuriChat, private val scope:
     override fun removeUpload(id: String): Unit = go { removeUpload(id) }
     override fun retryUpload(id: String): Unit = go { retryUpload(id) }
     override fun attachmentLimits(): AttachmentLimits = chat.attachmentLimits()
+    override fun removeSelection(id: String): Unit = go { removeSelection(id) }
+    override fun selectionLimit(): Int = chat.selectionLimit()
 
     /** Whether this controller still works for its chat (false once the screen moved on to another chat). */
     internal val active: Boolean get() = scope.isActive
