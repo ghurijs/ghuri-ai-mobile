@@ -1,0 +1,52 @@
+{
+  "user-token-expired": {
+    "status": 401,
+    "body": {
+      "detail": "The product's user token expired. Refresh it with PUT /v1/sessions/<id>/user-token.",
+      "code": "user_token_expired"
+    }
+  },
+  "mcp-unavailable": {
+    "status": 502,
+    "body": {
+      "detail": "The product's MCP server is not available.",
+      "code": "mcp_unavailable"
+    }
+  },
+  "turn-in-progress": {
+    "status": 409,
+    "body": {
+      "detail": "Another turn of this conversation is still running.",
+      "code": "turn_in_progress"
+    }
+  },
+  "throttled": {
+    "status": 429,
+    "headers": {
+      "retry-after": "60"
+    },
+    "body": {
+      "detail": "Request was throttled. Expected available in 60 seconds.",
+      "code": "throttled"
+    }
+  },
+  "spending-cap-reached": {
+    "status": 403,
+    "body": {
+      "detail": "This assistant is paused for now. Please try again later.",
+      "code": "spending_cap_reached"
+    }
+  },
+  "capabilities-paused": {
+    "status": 200,
+    "body": {
+      "paused": true,
+      "selections": {
+        "enabled": false
+      },
+      "attachments": {
+        "enabled": false
+      }
+    }
+  }
+}

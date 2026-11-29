@@ -1,0 +1,172 @@
+{
+  "id": "id-1",
+  "title": "notun design",
+  "model": "anthropic:claude-haiku-5-5",
+  "attachments": false,
+  "createdAt": "2026-11-25T00:00:00.000Z",
+  "updatedAt": "2026-11-25T00:00:00.000Z",
+  "selections": false,
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "text": "notun design",
+          "type": "text"
+        },
+        {
+          "text": "<context>Today is Wednesday 25 November 2026, 19:40 in the user's time zone (UTC).</context>",
+          "type": "text",
+          "providerOptions": {
+            "ghuri": {
+              "note": "date"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool-call",
+          "input": {
+            "files": [
+              {
+                "path": "app/routes/home.tsx",
+                "content": "…"
+              }
+            ]
+          },
+          "toolName": "theme_files_write",
+          "toolCallId": "toolCallId-1"
+        },
+        {
+          "type": "tool-approval-request",
+          "approvalId": "approvalId-1",
+          "toolCallId": "toolCallId-1"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": [
+        {
+          "type": "tool-approval-response",
+          "approved": true,
+          "approvalId": "approvalId-1"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": [
+        {
+          "type": "tool-result",
+          "output": {
+            "type": "text",
+            "value": "{\"written\":[\"app/routes/home.tsx\"]}"
+          },
+          "toolName": "theme_files_write",
+          "toolCallId": "toolCallId-1"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "text": "Home is done.",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "product card"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool-call",
+          "input": {
+            "files": [
+              {
+                "path": "app/components/ProductCard.tsx",
+                "content": "…"
+              }
+            ]
+          },
+          "toolName": "theme_files_write",
+          "toolCallId": "toolCallId-2"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": [
+        {
+          "type": "tool-result",
+          "output": {
+            "type": "text",
+            "value": "{\"written\":[\"app/components/ProductCard.tsx\"]}"
+          },
+          "toolName": "theme_files_write",
+          "toolCallId": "toolCallId-2"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "text": "Product card is done.",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "pendingApprovals": [],
+  "allowances": [
+    {
+      "toolName": "theme_files_write",
+      "title": "Edit design files",
+      "grantedAt": "2026-11-25T00:00:00.000Z",
+      "expiresAt": "2026-11-25T00:00:00.000Z"
+    }
+  ],
+  "allowedCalls": [
+    {
+      "toolCallId": "toolCallId-2",
+      "toolName": "theme_files_write",
+      "title": "Edit design files",
+      "preview": {
+        "changes": [
+          {
+            "next": "app/components/ProductCard.tsx",
+            "label": "Edit"
+          }
+        ],
+        "summary": "Draft v12 (not live): 1 file(s)"
+      }
+    }
+  ],
+  "decidedCalls": [
+    {
+      "toolCallId": "toolCallId-1",
+      "preview": {
+        "changes": [
+          {
+            "next": "app/routes/home.tsx",
+            "label": "Edit"
+          }
+        ],
+        "summary": "Draft v12 (not live): 1 file(s)"
+      }
+    }
+  ],
+  "toolTitles": {
+    "theme_files_write": "Edit design files"
+  }
+}

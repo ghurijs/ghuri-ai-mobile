@@ -1,0 +1,28 @@
+# Gradle and Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+*.hprof
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# Xcode / iOS
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
+
+# macOS
+.DS_Store
+
+# Never commit secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.gpg
+*.p12

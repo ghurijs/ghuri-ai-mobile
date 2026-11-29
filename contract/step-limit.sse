@@ -1,0 +1,40 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"products_list","input":{},"title":"List products"}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"count":2,"results":[{"id":"id-1","title":"Katan Red Saree","stock":4}]}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-2"}
+
+data: {"type":"text-delta","id":"id-2","delta":"Now "}
+
+data: {"type":"text-delta","id":"id-2","delta":"I "}
+
+data: {"type":"text-delta","id":"id-2","delta":"will "}
+
+data: {"type":"text-delta","id":"id-2","delta":"check "}
+
+data: {"type":"text-delta","id":"id-2","delta":"the "}
+
+data: {"type":"text-delta","id":"id-2","delta":"orders. "}
+
+data: {"type":"text-end","id":"id-2"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-2","toolName":"orders_summary","input":{}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-2","output":{"orders":3}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":2,"inputTokens":2000,"outputTokens":100,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000250000"},"limitReached":"steps"}}
+
+data: {"type":"finish","finishReason":"tool-calls"}
+
+data: [DONE]
+

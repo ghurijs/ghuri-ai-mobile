@@ -1,0 +1,141 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "notun design",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "allowable.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "awaiting-approval",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "notun design"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "theme_files_write",
+            "state": "awaiting-approval",
+            "title": "Edit design files",
+            "input": {
+              "files": [
+                {
+                  "path": "app/routes/home.tsx",
+                  "content": "…"
+                }
+              ]
+            },
+            "approvalId": "approvalId-1",
+            "preview": {
+              "summary": "Draft v12 (not live): 1 file(s)",
+              "changes": [
+                {
+                  "label": "Edit",
+                  "next": "app/routes/home.tsx"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [
+      {
+        "approvalId": "approvalId-1",
+        "toolCallId": "toolCallId-1",
+        "toolName": "theme_files_write",
+        "title": "Edit design files",
+        "input": {
+          "files": [
+            {
+              "path": "app/routes/home.tsx",
+              "content": "…"
+            }
+          ]
+        },
+        "preview": {
+          "summary": "Draft v12 (not live): 1 file(s)",
+          "changes": [
+            {
+              "label": "Edit",
+              "next": "app/routes/home.tsx"
+            }
+          ]
+        },
+        "allowable": true
+      }
+    ],
+    "problem": null,
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "paused",
+      "pendingApprovals": [
+        {
+          "approvalId": "approvalId-1",
+          "toolCallId": "toolCallId-1",
+          "toolName": "theme_files_write",
+          "title": "Edit design files",
+          "input": {
+            "files": [
+              {
+                "path": "app/routes/home.tsx",
+                "content": "…"
+              }
+            ]
+          },
+          "preview": {
+            "summary": "Draft v12 (not live): 1 file(s)",
+            "changes": [
+              {
+                "label": "Edit",
+                "next": "app/routes/home.tsx"
+              }
+            ]
+          },
+          "allowable": true
+        }
+      ],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 1,
+        "inputTokens": 1000,
+        "outputTokens": 50,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000125000"
+      }
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "products?",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "tool-failed.sse"
+        }
+      ]
+    },
+    {
+      "action": "send",
+      "text": "stock 20",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "lost-paused.sse"
+        }
+      ]
+    },
+    {
+      "action": "approveAll",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/conversationId-1/approvals",
+          "fixture": "lost-failed.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "products?"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "products_list",
+            "state": "error",
+            "title": "List products",
+            "input": {},
+            "errorText": ""
+          },
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "I could not read the products."
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t5",
+            "text": "stock 20"
+          }
+        ]
+      },
+      {
+        "id": "a7",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-2",
+            "toolName": "inventory_adjust",
+            "state": "done",
+            "title": "Adjust stock",
+            "input": {
+              "variantId": "v_19284",
+              "delta": 16
+            },
+            "approvalId": "approvalId-1",
+            "output": {
+              "variantId": "v_19284",
+              "stock": 20
+            }
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "failed"
+    },
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "error",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000000000"
+      },
+      "errorCode": "internal"
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

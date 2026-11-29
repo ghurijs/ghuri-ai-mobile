@@ -1,0 +1,26 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-1"}
+
+data: {"type":"text-delta","id":"id-1","delta":"Updating "}
+
+data: {"type":"text-delta","id":"id-1","delta":"the "}
+
+data: {"type":"text-delta","id":"id-1","delta":"stock. "}
+
+data: {"type":"text-end","id":"id-1"}
+
+data: {"type":"tool-input-start","toolCallId":"toolCallId-1","toolName":"inventory_adjust","title":"Adjust stock"}
+
+data: {"type":"tool-input-delta","toolCallId":"toolCallId-1","inputTextDelta":"{\"variantId\":\"v_1\",\"delta\":"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"error","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":1000,"outputTokens":50,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000125000"},"error":"The reply was too long and was cut off before it finished, so its last step was not done. Continue and ask for the change in smaller steps.","limitReached":"output","cut":"tool-call"}}
+
+data: {"type":"finish","finishReason":"length"}
+
+data: [DONE]
+

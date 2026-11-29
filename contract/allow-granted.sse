@@ -1,0 +1,24 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"written":["app/routes/home.tsx"]}}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-1"}
+
+data: {"type":"text-delta","id":"id-1","delta":"Home "}
+
+data: {"type":"text-delta","id":"id-1","delta":"is "}
+
+data: {"type":"text-delta","id":"id-1","delta":"done."}
+
+data: {"type":"text-end","id":"id-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":1000,"outputTokens":50,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000125000"},"allowances":[{"toolName":"theme_files_write","title":"Edit design files","grantedAt":"2026-11-25T00:00:00.000Z","expiresAt":"2026-11-25T00:00:00.000Z"}],"decisions":[{"approvalId":"approvalId-1","toolCallId":"toolCallId-1","toolName":"theme_files_write","outcome":"done"}]}}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

@@ -1,0 +1,64 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-start","toolCallId":"toolCallId-1","toolName":"products_list","title":"List products"}
+
+data: {"type":"tool-input-delta","toolCallId":"toolCallId-1","inputTextDelta":"{\"search\":\"saree\"}"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"products_list","input":{"search":"saree"},"title":"List products"}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"count":2,"results":[{"id":"id-1","title":"Katan Red Saree","stock":4}]}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-start","toolCallId":"toolCallId-2","toolName":"orders_summary"}
+
+data: {"type":"tool-input-delta","toolCallId":"toolCallId-2","inputTextDelta":"{}"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-2","toolName":"orders_summary","input":{}}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-2","output":{"orders":3}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-2"}
+
+data: {"type":"text-delta","id":"id-2","delta":"আপনার "}
+
+data: {"type":"text-delta","id":"id-2","delta":"স্টোরে "}
+
+data: {"type":"text-delta","id":"id-2","delta":"২টি "}
+
+data: {"type":"text-delta","id":"id-2","delta":"লাল "}
+
+data: {"type":"text-delta","id":"id-2","delta":"শাড়ি "}
+
+data: {"type":"text-delta","id":"id-2","delta":"আছে। "}
+
+data: {"type":"text-delta","id":"id-2","delta":"**Katan "}
+
+data: {"type":"text-delta","id":"id-2","delta":"Red "}
+
+data: {"type":"text-delta","id":"id-2","delta":"Saree** "}
+
+data: {"type":"text-delta","id":"id-2","delta":"এর "}
+
+data: {"type":"text-delta","id":"id-2","delta":"স্টক "}
+
+data: {"type":"text-delta","id":"id-2","delta":"৪টি।"}
+
+data: {"type":"text-end","id":"id-2"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":3,"inputTokens":3000,"outputTokens":150,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000375000"}}}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

@@ -1,0 +1,16 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"products_list","input":{},"title":"List products"}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"count":2,"results":[{"id":"id-1","title":"Katan Red Saree","stock":4}]}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"error","errorText":"Something went wrong. Please try again."}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"error","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":1,"inputTokens":1000,"outputTokens":50,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000125000"},"errorCode":"internal"}}
+
+data: [DONE]
+

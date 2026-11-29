@@ -1,0 +1,83 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "lal saree koto?",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "read-answer.sse",
+          "cutAfter": 11
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "lal saree koto?"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "products_list",
+            "state": "done",
+            "title": "List products",
+            "input": {
+              "search": "saree"
+            },
+            "output": {
+              "count": 2,
+              "results": [
+                {
+                  "id": "id-1",
+                  "title": "Katan Red Saree",
+                  "stock": 4
+                }
+              ]
+            }
+          },
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-2",
+            "toolName": "orders_summary",
+            "state": "error",
+            "input": {},
+            "errorText": "The reply was cut off before it finished."
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "cut-off"
+    },
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

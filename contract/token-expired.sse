@@ -1,0 +1,44 @@
+data: {"type":"start","messageMetadata":{"conversationId":"conversationId-1"}}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-1","toolName":"products_list","input":{},"title":"List products"}
+
+data: {"type":"tool-output-available","toolCallId":"toolCallId-1","output":{"count":0,"results":[]}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"toolCallId-2","toolName":"orders_summary","input":{}}
+
+data: {"type":"tool-output-error","toolCallId":"toolCallId-2","errorText":""}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"id-1"}
+
+data: {"type":"text-delta","id":"id-1","delta":"I "}
+
+data: {"type":"text-delta","id":"id-1","delta":"could "}
+
+data: {"type":"text-delta","id":"id-1","delta":"not "}
+
+data: {"type":"text-delta","id":"id-1","delta":"reach "}
+
+data: {"type":"text-delta","id":"id-1","delta":"your "}
+
+data: {"type":"text-delta","id":"id-1","delta":"store."}
+
+data: {"type":"text-end","id":"id-1"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"data-turn","data":{"turnId":1,"conversationId":"conversationId-1","status":"ok","pendingApprovals":[],"usage":{"model":"anthropic:claude-haiku-5-5","steps":3,"inputTokens":3000,"outputTokens":150,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":"0.000375000"},"userTokenExpired":true}}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "stock 20 koro",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "too-long.sse"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "idle",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "u2",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t1",
+            "text": "stock 20 koro"
+          }
+        ]
+      },
+      {
+        "id": "a3",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "t4",
+            "text": "Updating the stock. "
+          },
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "inventory_adjust",
+            "state": "error",
+            "title": "Adjust stock",
+            "errorText": "The reply was cut off before it finished."
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [],
+    "problem": {
+      "code": "too-long"
+    },
+    "lastTurn": {
+      "turnId": 1,
+      "conversationId": "conversationId-1",
+      "status": "error",
+      "pendingApprovals": [],
+      "usage": {
+        "model": "anthropic:claude-haiku-5-5",
+        "steps": 1,
+        "inputTokens": 1000,
+        "outputTokens": 50,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "costUsd": "0.000125000"
+      },
+      "error": "The reply was too long and was cut off before it finished, so its last step was not done. Continue and ask for the change in smaller steps.",
+      "limitReached": "output",
+      "cut": "tool-call"
+    },
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}

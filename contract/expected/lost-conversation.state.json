@@ -1,0 +1,140 @@
+{
+  "steps": [
+    {
+      "action": "send",
+      "text": "products?",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "tool-failed.sse"
+        }
+      ]
+    },
+    {
+      "action": "send",
+      "text": "stock 20",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/chat",
+          "fixture": "lost-paused.sse"
+        }
+      ]
+    },
+    {
+      "action": "approveAll",
+      "answers": [
+        {
+          "method": "POST",
+          "path": "/v1/conversations/conversationId-1/approvals",
+          "fixture": "lost-failed.sse"
+        }
+      ]
+    },
+    {
+      "action": "openConversation",
+      "id": "conversationId-1",
+      "answers": [
+        {
+          "method": "GET",
+          "path": "/v1/conversations/conversationId-1",
+          "fixture": "lost-conversation.json"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "selections": [],
+    "canSelect": false,
+    "status": "awaiting-approval",
+    "conversationId": "conversationId-1",
+    "messages": [
+      {
+        "id": "h1",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "h0",
+            "text": "products?"
+          }
+        ]
+      },
+      {
+        "id": "h2",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-1",
+            "toolName": "products_list",
+            "title": "List products",
+            "input": {},
+            "state": "error",
+            "errorText": ""
+          },
+          {
+            "kind": "text",
+            "id": "h3",
+            "text": "I could not read the products."
+          }
+        ]
+      },
+      {
+        "id": "h5",
+        "role": "user",
+        "parts": [
+          {
+            "kind": "text",
+            "id": "h4",
+            "text": "stock 20"
+          }
+        ]
+      },
+      {
+        "id": "h6",
+        "role": "assistant",
+        "parts": [
+          {
+            "kind": "tool",
+            "toolCallId": "toolCallId-2",
+            "toolName": "inventory_adjust",
+            "title": "Adjust stock",
+            "input": {
+              "delta": 16,
+              "variantId": "v_19284"
+            },
+            "state": "awaiting-approval",
+            "approvalId": "approvalId-1"
+          }
+        ]
+      }
+    ],
+    "pendingApprovals": [
+      {
+        "approvalId": "approvalId-1",
+        "toolCallId": "toolCallId-2",
+        "toolName": "inventory_adjust",
+        "title": "Adjust stock",
+        "input": {
+          "delta": 16,
+          "variantId": "v_19284"
+        },
+        "started": true,
+        "status": "pending"
+      }
+    ],
+    "problem": null,
+    "lastTurn": null,
+    "canAttach": false,
+    "uploads": [],
+    "allowances": [],
+    "full": false,
+    "paused": false,
+    "continuing": false,
+    "continuedFrom": null,
+    "handover": null,
+    "continuedIn": null
+  }
+}
