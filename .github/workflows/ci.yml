@@ -95,6 +95,59 @@ jobs:
           name: ios-reports
           path: chat/build/reports/tests/
 
+  ios-swiftui:
+    name: iOS screens (SwiftUI package, demo, tests)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Pick a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, list_ in sorted(devices.items(), reverse=True):
+              if "iOS" in runtime:
+                  for d in list_:
+                      if d["name"].startswith("iPhone"):
+                          print(d["udid"]); sys.exit(0)
+          sys.exit(1)')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Kotlin framework (the core, exported by ios/shared)
+        run: ./gradlew :ios-shared:assembleSharedDebugXCFramework --console=plain
+      - name: Swift package tests (pictures, exact values, folding, problem buttons)
+        run: xcodebuild test -scheme GhuriAIChatUI -destination id=${{ steps.sim.outputs.udid }} -derivedDataPath build/swift -quiet
+      - name: Demo app, snapshots of every mockup frame, adapter and tap tests
+        run: |
+          xcodebuild test -project ios/Demo/GhuriDemo.xcodeproj -scheme GhuriDemo \
+            -destination id=${{ steps.sim.outputs.udid }} -derivedDataPath build/demo -resultBundlePath build/demo.xcresult -quiet
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftui-screenshots
+          path: ios/screenshots/
+      - name: Test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftui-results
+          path: build/demo.xcresult
+
   contract:
     name: Contract is up to date with ghuri-ai
     runs-on: ubuntu-latest

@@ -3,7 +3,8 @@
 A Kotlin Multiplatform library that puts the Ghuri AI chat in Android and iOS apps. It is the logic of Ghuri AI's web
 chat widget, in Kotlin: sessions, API calls, the reply stream, confirmations ("Needs your OK"), history, photos, the
 problem codes, the labels in English and Bangla, and the markdown subset. The core draws nothing; the ready-made
-Compose screen is `org.ghuri:ai-chat-compose` (below), and SwiftUI screens come later.
+Compose screen is `org.ghuri:ai-chat-compose` and the ready-made SwiftUI screen is the Swift package `GhuriAIChatUI`
+(both below).
 
 **This library is maintained for Ghuri's own products** (GoGarageBD, the Ghuri Commerce merchant app). It is public so
 those apps can use it from Maven Central; it is not a general-purpose SDK, and issues or pull requests from outside may
@@ -96,6 +97,7 @@ chat.end()                                   // sign-out
 ```
 
 - **Android**: `chat.state.collectAsStateWithLifecycle()` in a `ViewModel`.
+- **iOS**: the ready-made SwiftUI screen (below), through `ios/Adapter/GhuriChatAdapter.swift`.
 - **iOS with SKIE**: `for await state in chat.state`. **Without SKIE**: `let handle = chat.watch { state in … }`
   (called on the main thread), and `handle.close()` to stop. Suspend actions are Swift `async` functions.
 - A reply's text is `TextPart.blocks`: paragraphs, headings, lists, code, quotes, tables and rules, with spans (bold,
@@ -141,6 +143,71 @@ capabilities when it is first shown. As in `docs/mobile-client.md` (section 4), 
 
 Screenshots are written to `chat-compose/src/test/screenshots/`. `demo/` is a small app (never published) that signs
 in to GoGarageBD with a phone number and SMS code and opens the chat for one garage; its tokens are kept in memory only.
+
+## The ready-made iOS screen
+
+`GhuriAIChatUI` (Swift package, `Package.swift` at the repo root, sources in `ios/Sources/`, SwiftUI, iOS 16) draws the
+same chat as the Android screen, in iOS's own look: navigation bar title and buttons, the system search field in the
+conversation list, `PhotosPicker` and the camera, SF Symbols, Dynamic Type, VoiceOver labels, light and dark, English
+and Bangla. It is Swift source only. The core reaches it through the app's own KMP framework (never a second Kotlin
+framework), and the screen reads it through a small protocol, `GhuriChatSource`.
+
+1. In the app's KMP `shared` module, export the core: `api("org.ghuri:ai-chat:…")` and, in `binaries.framework { }`,
+   `export("org.ghuri:ai-chat:…")`. (`ios/shared/` is such a module, for the demo.)
+2. Add the package in Xcode (File › Add Package Dependencies…, this repository's URL, or the local folder until the
+   first release) and link `GhuriAIChatUI` to the app target.
+3. Copy `ios/Adapter/GhuriChatAdapter.swift` into the app target once. If the app's framework is not called `Shared`,
+   change its `import Shared` line; nothing else.
+
+```swift
+let words = PlaceWords(place: LocalWord(en: "garage", bn: "গ্যারেজ"), screen: LocalWord(en: "app", bn: "অ্যাপ"))
+let chat = GhuriChat(
+    config: GhuriChatConfig(apiUrl: "https://ai.ghuri.org", locale: "bn", words: words, labels: nil,
+                            attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil)),
+    sessions: GhuriSessions(                       // the app's own backend; throw GhuriSignedOut() when signed out
+        start: { try await backend.startAssistantSession() },
+        refreshUserToken: { try await backend.refreshAssistant($0) },
+        end: { try await backend.endAssistant($0) }),
+    photos: nil)                                   // or GhuriUploads(upload: …): no uploader, no photo button
+let source = GhuriChatAdapter(chat: chat, locale: "bn", words: words)
+
+NavigationStack {
+    GhuriChatView(
+        source: source,
+        labels: GhuriChatAdapter.labels(locale: language, words: words),   // switch language without a new chat
+        words: GhuriChatWords(title: "Ghuri AI", subtitle: garage.name, emptyText: "…", starters: [GhuriStarter("…", systemImage: "wrench")]),
+        slots: GhuriChatSlots(confirmSummary: ["add_part_to_job": { AnyView(PartCard($0)) }]))
+}
+```
+
+The view keeps its controller as a `@StateObject` (or takes the app's own `GhuriChatController`), so a rebuilt view keeps
+the chat; given another source it stops watching the one before, and it stops watching when it goes away for good. It
+calls `appForeground()`/`appBackground()` from the scene's phase and asks for the capabilities when first shown. Nothing
+is kept in scene storage, `@AppStorage` or `UserDefaults`. The four levels of `docs/mobile-client.md`, section 4:
+
+1. **Theme.** It follows the app's tint, Dynamic Type, light and dark; `.ghuriChatStyle(GhuriChatStyle(accent:, colors:,
+   fonts:, cornerRadius: …))` changes any of it.
+2. **Words.** `GhuriChatWords` (title, subtitle, starters), `labels` (the core's; every field is a `var`),
+   `GhuriScreenWords`.
+3. **Own cards.** `GhuriChatSlots`: a confirm card's summary or a step's result by tool name, the empty mark, toolbar
+   buttons, the signed-out card's button. The library keeps the buttons and the "Needs your OK" frame.
+4. **Own screens.** Implement `GhuriChatSource` (any state, any actions) and use `GhuriChatView`, `GhuriChatContent` or
+   `GhuriConversationList`; or draw everything from the core.
+
+```bash
+./gradlew :ios-shared:assembleSharedDebugXCFramework           # the Kotlin framework the demo and its tests link
+xcodebuild test -scheme GhuriAIChatUI -destination 'platform=iOS Simulator,name=iPhone 16'
+xcodebuild test -project ios/Demo/GhuriDemo.xcodeproj -scheme GhuriDemo -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+The second runs the package's own tests (picture limits, exact values, folding). The third builds the demo and runs its
+tests: snapshots of every mockup frame in light, dark and Bangla (written to `ios/screenshots/`), the adapter against the
+real core, and taps on the running screen (send, confirm one, confirm many with one unticked, cancel all, a line's exact
+values, stop, retry, revoke an allowance, open a conversation). `ios/Demo/` is a small app (never published): sign in to
+GoGarageBD with a phone number and SMS code, pick a garage, chat, switch English/Bangla, or look at the chat screen first
+without signing in. To run it, build the framework (above), open `ios/Demo/GhuriDemo.xcodeproj` and run the `GhuriDemo`
+scheme on a simulator; no team or signing identity is needed. `ios/Demo/project.yml` regenerates the project with
+`xcodegen generate`.
 
 ## Keeping in step with Ghuri AI
 
