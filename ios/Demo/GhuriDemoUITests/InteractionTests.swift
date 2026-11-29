@@ -46,6 +46,40 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(waitForCall(app, "send:"), "send:Add one more set to job 1051")
     }
 
+    private func composer(_ app: XCUIApplication) -> XCUIElement {
+        app.textFields["ghuri-composer"].exists ? app.textFields["ghuri-composer"] : app.textViews["ghuri-composer"]
+    }
+
+    private func waitForNoKeyboard(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let gone = NSPredicate(format: "count == 0")
+        let wait = XCTNSPredicateExpectation(predicate: gone, object: app.keyboards)
+        XCTAssertEqual(XCTWaiter.wait(for: [wait], timeout: 5), .completed, "the keyboard is still up", file: file, line: line)
+    }
+
+    /// The keyboard can always be closed (the host app's tab bar comes back): a tap on the messages, a drag on the
+    /// empty screen, and sending.
+    func testTheKeyboardCloses() {
+        let app = launch("X_allowed")
+        composer(app).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        // A tap on the messages, high on the screen (never under the keyboard).
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        waitForNoKeyboard(app)
+
+        let empty = launch("I1_empty")
+        composer(empty).tap()
+        XCTAssertTrue(empty.keyboards.firstMatch.waitForExistence(timeout: 5))
+        // A drag on the empty screen, above the keyboard.
+        empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        waitForNoKeyboard(empty)
+
+        composer(empty).tap()
+        composer(empty).typeText("Which parts are running low?")
+        empty.buttons["Send"].tap()
+        waitForNoKeyboard(empty)
+    }
+
     func testAStarterSends() {
         let app = launch("I1_empty")
         app.buttons["Which parts are running low?"].tap()

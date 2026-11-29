@@ -5,7 +5,8 @@
 // or `export(project(":chat"))` in its `binaries.framework { }`).
 //
 //     let chat = GhuriChat(config: GhuriChatConfig(apiUrl: "https://ai.ghuri.org", locale: "bn", words: words,
-//                                                  labels: nil, attachments: AttachmentOptions(…)),
+//                                                  labels: nil, attachments: AttachmentOptions(…),
+//                                                  selections: false),   // true: the app lets the user point at its page
 //                          sessions: GhuriSessions(start: { … }, refreshUserToken: { … }, end: { … }),
 //                          photos: nil)
 //     let source = GhuriChatAdapter(chat: chat, locale: "bn", words: words)
@@ -114,6 +115,14 @@ public final class GhuriChatAdapter: GhuriChatSource {
         }.value
         return (try? await chat.addPhotos(photos: sources)) ?? []
     }
+
+    public func addSelection(_ selection: GhuriPageSelection) async -> String? {
+        (try? await chat.addSelection(selection: GhuriStateConverter.kotlinSelection(selection))) ?? nil
+    }
+
+    public func removeSelection(_ id: String) async { try? await chat.removeSelection(id: id) }
+    public func clearSelections() async { try? await chat.clearSelections() }
+    public func selectionLimit() -> Int { Int(chat.selectionLimit()) }
 
     public func attachmentLimits() -> GhuriAttachmentLimits? {
         let l = chat.attachmentLimits()
@@ -256,7 +265,9 @@ final class GhuriStateConverter {
             continuing: s.continuing,
             continuedFrom: s.continuedFrom.map { GhuriContinuedFrom(id: $0.id, title: $0.title) },
             handover: s.handover.map(Self.handover),
-            continuedIn: s.continuedIn
+            continuedIn: s.continuedIn,
+            selections: s.selections.map { GhuriComposerSelection(id: $0.id, selection: Self.selection($0.selection)) },
+            canSelect: s.canSelect
         )
         // Forget what the state no longer has.
         if blocks.count > 512 { blocks = [:] }
@@ -286,6 +297,9 @@ final class GhuriStateConverter {
         }
         if let a = p as? AttachmentsPart {
             return .attachments(id: a.id, attachments: a.attachments.map(Self.attachment))
+        }
+        if let s = p as? SelectionsPart {
+            return .selections(id: s.id, selections: s.selections.map(Self.selection))
         }
         return nil
     }
@@ -341,6 +355,32 @@ final class GhuriStateConverter {
         GhuriAttachment(
             ref: a.ref, name: a.name, contentType: a.contentType, size: a.size?.int64Value, width: a.width?.intValue,
             height: a.height?.intValue, thumbnailURL: a.thumbnailUrl
+        )
+    }
+
+    static func selection(_ s: PageSelection) -> GhuriPageSelection {
+        let place = { (p: SourcePlace) in GhuriSourcePlace(file: p.file, line: p.line?.intValue) }
+        return GhuriPageSelection(
+            label: s.label, source: s.source.map(place), within: (s.within ?? []).map(place), exact: s.exact?.boolValue,
+            ref: s.ref.map { GhuriSelectionRef(type: $0.type, id: $0.id) }, tag: s.tag, role: s.role, name: s.name,
+            text: s.text,
+            box: s.box.map { GhuriSelectionBox(x: Int($0.x), y: Int($0.y), width: Int($0.width), height: Int($0.height)) },
+            viewport: s.viewport.map { GhuriSelectionViewport(width: Int($0.width), height: Int($0.height)) },
+            page: s.page, version: s.version
+        )
+    }
+
+    /// A selection the app built in Swift, for the core (which checks and cuts it).
+    static func kotlinSelection(_ s: GhuriPageSelection) -> PageSelection {
+        let int = { (n: Int) in Int32(clamping: n) }
+        let place = { (p: GhuriSourcePlace) in SourcePlace(file: p.file, line: p.line.map { KotlinInt(int: int($0)) }) }
+        return PageSelection(
+            label: s.label, source: s.source.map(place), within: s.within.isEmpty ? nil : s.within.map(place),
+            exact: s.exact.map { KotlinBoolean(bool: $0) }, ref: s.ref.map { SelectionRef(type: $0.type, id: $0.id) },
+            tag: s.tag, role: s.role, name: s.name, text: s.text,
+            box: s.box.map { SelectionBox(x: int($0.x), y: int($0.y), width: int($0.width), height: int($0.height)) },
+            viewport: s.viewport.map { SelectionViewport(width: int($0.width), height: int($0.height)) },
+            page: s.page, version: s.version
         )
     }
 
@@ -484,7 +524,11 @@ enum GhuriLabelsConverter {
             ),
             problems: problems,
             noConversations: k.noConversations,
-            loading: k.loading
+            loading: k.loading,
+            removeSelection: k.removeSelection,
+            selectionsNote: { k.selectionsNote(int($0)) },
+            selectionsNeedWords: k.selectionsNeedWords,
+            selectionsNotHere: k.selectionsNotHere
         )
     }
 }

@@ -74,6 +74,12 @@ public data class GhuriChatConfig(
     val labels: ((Labels) -> Labels)? = null,
     /** The product's own photo limits (within what the app's profile takes). */
     val attachments: AttachmentOptions = AttachmentOptions(),
+    /**
+     * This host lets the user point at elements of its page ([GhuriChat.addSelection]), e.g. a store's design preview
+     * beside the chat (the web widget's `selections: true`). With it, the chat asks Ghuri AI whether the app takes
+     * selections; without it, [GhuriChat.addSelection] does nothing.
+     */
+    val selections: Boolean = false,
 )
 
 /** A request that failed: [problem] says what to tell the user ([GhuriChat.listConversations]). */
@@ -194,12 +200,56 @@ private data class AttachmentPolicy(
     val vision: Boolean = false,
 )
 
+/** What the app's active profile allows for selections (Ghuri AI's `GET /v1/capabilities`). */
+private data class SelectionPolicy(val enabled: Boolean, val maxCount: Int? = null)
+
+/** Ghuri AI's most selections per message. */
+public const val SELECTION_MAX: Int = 3
+
+/** Ghuri AI's limits for one selection's text fields: cut here so a long heading never makes a message fail. */
+private object SelectionText {
+    const val LABEL = 80
+    const val NAME = 80
+    const val TEXT = 160
+    const val VERSION = 40
+    const val PAGE = 300
+}
+
+/** JavaScript's `\s`: Unicode spaces as well as ASCII ones (the widget collapses the same characters). */
+private val JS_SPACE = Regex("[\\t\\n\u000B\\f\\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+")
+
+/** Whitespace collapsed and cut to [max] characters (with an ellipsis), or null when nothing is left. */
+internal fun cut(value: String?, max: Int): String? {
+    if (value == null) return null
+    val s = value.replace(JS_SPACE, " ").trim(' ')
+    if (s.isEmpty()) return null
+    if (s.length <= max) return s
+    // Never half of a surrogate pair (an emoji): one character fewer instead.
+    var end = max - 1
+    if (s[end - 1].isHighSurrogate()) end -= 1
+    return s.substring(0, end) + "…"
+}
+
+/** A host's selection made ready to send: text fields cut to Ghuri AI's limits; everything else as given. */
+internal fun cleanSelection(sel: PageSelection): PageSelection? {
+    val label = cut(sel.label, SelectionText.LABEL) ?: return null
+    val page = sel.page?.split('?', '#')?.first()?.takeIf { it.startsWith("/") && it.length <= SelectionText.PAGE }
+    return sel.copy(
+        label = label,
+        name = cut(sel.name, SelectionText.NAME),
+        text = cut(sel.text, SelectionText.TEXT),
+        version = cut(sel.version, SelectionText.VERSION),
+        page = page,
+    )
+}
+
 @Serializable
 private data class ConversationData(
     val messages: List<JsonElement> = emptyList(),
     val pendingApprovals: List<PendingApproval> = emptyList(),
     val toolTitles: Map<String, JsonElement> = emptyMap(),
     val attachments: Boolean? = null,
+    val selections: Boolean? = null,
     val allowances: List<Allowance>? = null,
     val allowedCalls: List<CallPreview> = emptyList(),
     val decidedCalls: List<CallPreview> = emptyList(),
@@ -319,6 +369,12 @@ public class GhuriChat internal constructor(
     private var files = mutableMapOf<String, FileEntry>()
     private var policy: AttachmentPolicy? = null
     private var loadingPolicy: Deferred<Unit>? = null
+
+    /** The app's selections policy for new conversations, loaded with the photo policy. */
+    private var selectionPolicy: SelectionPolicy? = null
+
+    /** The selections of the message being sent, put back in the composer if Ghuri AI refuses them. */
+    private var sending: List<ComposerSelection> = emptyList()
 
     /** Set once the app asked; a new conversation then asks again, an ended chat does not. */
     private var capabilitiesWanted = false
@@ -469,18 +525,26 @@ public class GhuriChat internal constructor(
             changed { problem = Problem(ProblemCode.ConversationFull) }
             return@confined
         }
+        // Selections go only with words (pointing at something is not a request), and only where they are taken.
+        val selections = st.selections
+        if (selections.isNotEmpty() && (message.isEmpty() || !st.canSelect)) return@confined
         for (a in st.pendingApprovals) tools[a.toolCallId]?.state = ToolState.Denied
         val attachments = ready.map { it.attachment!! }
+        val sent = selections.map { it.selection }
         val parts = mutableListOf<MPart>()
+        if (sent.isNotEmpty()) parts.add(MSelections(id("p"), sent))
         if (attachments.isNotEmpty()) parts.add(MAttachments(id("p"), attachments))
         if (message.isNotEmpty()) parts.add(MText(id("t"), message))
         st.messages.add(MMessage(id("u"), Role.User, parts))
         files = mutableMapOf()
+        sending = selections
         changed {
             pendingApprovals = emptyList()
             problem = null
             uploads = mutableListOf()
+            this.selections = emptyList()
         }
+        if (selections.isNotEmpty()) emit(ChatEvent.SelectionSent(selections.map { it.id }))
         val conversationId = st.conversationId
         turn(
             "/v1/chat",
@@ -488,10 +552,61 @@ public class GhuriChat internal constructor(
                 put("message", message)
                 if (conversationId != null) put("conversationId", conversationId)
                 if (attachments.isNotEmpty()) put("attachments", json.encodeToJsonElement(attachments))
+                if (sent.isNotEmpty()) put("selections", json.encodeToJsonElement(sent))
                 // A new conversation takes photos only if the client that starts it can upload (Ghuri AI pins it).
                 if (conversationId == null && photos != null) put("capabilities", buildJsonObject { put("attachments", true) })
             },
         )
+    }
+
+    // --- selections ----------------------------------------------------------------------------------------------
+
+    /** Whether a new conversation takes selections: this host offers them and the app's profile takes them. */
+    private fun newConversationTakesSelections(): Boolean = opts.selections && selectionPolicy?.enabled == true
+
+    /**
+     * Add something the user pointed at on the host's page to the message being written (a chip above the box).
+     * Returns its id, or null when this host or app does not take selections (or it has no label). When the limit (3,
+     * or the app's) is reached, the oldest is replaced ([ChatEvent.SelectionRemoved]).
+     */
+    @Throws(Exception::class)
+    public suspend fun addSelection(selection: PageSelection): String? = confined {
+        if (!opts.selections || selectionPolicy?.enabled == false) return@confined null
+        val clean = cleanSelection(selection) ?: return@confined null
+        if (selectionPolicy == null) scope.launch { loadCapabilities() }
+        val max = selectionLimit()
+        val list = st.selections.toMutableList()
+        while (list.size >= max) {
+            val oldest = list.removeAt(0)
+            emit(ChatEvent.SelectionRemoved(oldest.id))
+        }
+        val id = id("s")
+        list.add(ComposerSelection(id, clean))
+        changed { selections = list }
+        id
+    }
+
+    /** Most selections one message may carry here (the app's limit, at most Ghuri AI's 3). */
+    public fun selectionLimit(): Int = maxOf(1, minOf(SELECTION_MAX, selectionPolicy?.maxCount ?: SELECTION_MAX))
+
+    /** Take a selection out of the message being written. */
+    @Throws(Exception::class)
+    public suspend fun removeSelection(id: String): Unit = confined {
+        val list = st.selections.filter { it.id != id }
+        if (list.size == st.selections.size) return@confined
+        changed { selections = list }
+        emit(ChatEvent.SelectionRemoved(id))
+    }
+
+    /** Take every selection out of the message being written. */
+    @Throws(Exception::class)
+    public suspend fun clearSelections(): Unit = confined { dropSelections() }
+
+    private fun dropSelections() {
+        val ids = st.selections.map { it.id }
+        if (ids.isEmpty()) return
+        changed { selections = emptyList() }
+        for (id in ids) emit(ChatEvent.SelectionRemoved(id))
     }
 
     // --- photos --------------------------------------------------------------------------------------------------
@@ -525,8 +640,8 @@ public class GhuriChat internal constructor(
      * Ask Ghuri AI what the app takes (photos) and whether its assistant is paused (once; again after a refusal, a new
      * conversation or [appForeground]). Until it answers, no photo button. Starts the session.
      *
-     * The widget asks only when it can upload or point at its page; a phone has no page selections, and the paused flag
-     * matters to every app, so this always asks.
+     * The widget asks only when it can upload or point at its page; the paused flag matters to every app, so this
+     * always asks. With [GhuriChatConfig.selections], the answer also says whether selections are taken.
      */
     @Throws(Exception::class)
     public suspend fun loadCapabilities(): Unit = confined {
@@ -541,6 +656,11 @@ public class GhuriChat internal constructor(
             val data = jsonRequest("/v1/capabilities") as? JsonObject
             val paused = (data?.get("paused") as? JsonPrimitive)?.booleanOrNull == true
             if (paused != st.paused) changed { this.paused = paused }
+            val sel = data?.get("selections") as? JsonObject ?: JsonObject(emptyMap())
+            selectionPolicy = SelectionPolicy(
+                enabled = (sel["enabled"] as? JsonPrimitive)?.booleanOrNull == true,
+                maxCount = (sel["maxCount"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull,
+            )
             val a = data?.get("attachments") as? JsonObject ?: JsonObject(emptyMap())
             policy = AttachmentPolicy(
                 enabled = (a["enabled"] as? JsonPrimitive)?.booleanOrNull == true,
@@ -552,11 +672,21 @@ public class GhuriChat internal constructor(
             throw e
         } catch (err: Throwable) {
             // An older Ghuri AI without the endpoint: no photos. Anything else: ask again next time.
-            if (err is HttpError && err.status == 404) policy = AttachmentPolicy(enabled = false)
+            if (err is HttpError && err.status == 404) {
+                policy = AttachmentPolicy(enabled = false)
+                selectionPolicy = SelectionPolicy(enabled = false)
+            }
         } finally {
             loadingPolicy = null
         }
-        if (st.conversationId == null) changed { canAttach = newConversationTakesPhotos() }
+        if (st.conversationId == null) {
+            changed {
+                canAttach = newConversationTakesPhotos()
+                canSelect = newConversationTakesSelections()
+            }
+        }
+        // An app that takes none: selections added before Ghuri AI answered cannot be sent anywhere.
+        if (selectionPolicy?.enabled == false && st.selections.isNotEmpty()) dropSelections()
     }
 
     private fun uploading(): Boolean = st.uploads.any { it.status == UploadStatus.Preparing || it.status == UploadStatus.Uploading }
@@ -884,14 +1014,17 @@ public class GhuriChat internal constructor(
     }
 
     /** Forget the open conversation (new conversation, end). */
-    private fun reset() {
+    private fun reset(keepSelections: Boolean = true) {
         generation += 1
         controller?.abort()
         autoReload?.cancel()
         dropPhotos()
         tools = LinkedHashMap()
         retryAction = null
-        st = MState(canAttach = newConversationTakesPhotos())
+        // Selections are about the host's page, not the conversation: they stay for the new one (not after end()).
+        val kept = if (keepSelections) st.selections else emptyList()
+        st = MState(canAttach = newConversationTakesPhotos(), canSelect = newConversationTakesSelections())
+        st.selections = kept
         changed()
     }
 
@@ -959,8 +1092,15 @@ public class GhuriChat internal constructor(
         }
         retryAction = null
         dropPhotos()
-        // Photos only where the conversation was started with them (Ghuri AI pins it) and this client can upload.
-        st = MState(canAttach = photos != null && data.attachments == true).apply {
+        // Photos only where the conversation was started with them (Ghuri AI pins it) and this client can upload;
+        // selections only where its pinned profile takes them and this host can point.
+        val waiting = st.selections
+        st = MState(
+            canAttach = photos != null && data.attachments == true,
+            canSelect = opts.selections && data.selections == true,
+        ).apply {
+            // Selections waiting in the composer stay (the conversation's pinned profile decides whether they can go).
+            selections = waiting
             conversationId = id
             this.messages = messages
             pendingApprovals = pending
@@ -1051,7 +1191,7 @@ public class GhuriChat internal constructor(
         this.session = null
         // Ending never starts anything: no capabilities request, so no new session for a chat that is going away.
         capabilitiesWanted = false
-        reset()
+        reset(keepSelections = false)
         grace.end()
         if (session != null) sessions.end(session.sessionId)
     }
@@ -1133,6 +1273,9 @@ public class GhuriChat internal constructor(
             failure = e
         }
         if (this.controller === controller) this.controller = null
+        // The selections of this message, if it was one: put back in the composer when nothing was sent.
+        val unsent = if (path == "/v1/chat" && !started) sending else emptyList()
+        sending = emptyList()
 
         if (!started) {
             if (!current()) return Outcome.Answered // replaced meanwhile: leave the new conversation alone
@@ -1145,11 +1288,14 @@ public class GhuriChat internal constructor(
             val problem = problemFor(failure)
             when (problem.code) {
                 ProblemCode.SelectionsRefused -> {
-                    // A phone sends no selections; kept as the widget does it, without the composer chips.
+                    // Not taken in this conversation: take the unsent message back and put the selections back in the
+                    // composer, so the user can remove them or start a new conversation, which may take them.
                     st.messages.lastOrNull()?.takeIf { it.role == Role.User }?.let { drop(it) }
                     changed {
                         status = ChatStatus.Idle
                         this.problem = problem
+                        selections = unsent
+                        canSelect = false
                     }
                     return Outcome.NotSent
                 }
@@ -1170,6 +1316,7 @@ public class GhuriChat internal constructor(
                     // Paused: nothing was sent. The words go back to the composer (the screen does that) and trying
                     // again now would be refused again.
                     st.messages.lastOrNull()?.takeIf { it.role == Role.User }?.let { drop(it) }
+                    if (unsent.isNotEmpty()) st.selections = unsent
                     retryAction = null
                     changed {
                         status = ChatStatus.Idle
@@ -1185,6 +1332,8 @@ public class GhuriChat internal constructor(
             if (problem.code == ProblemCode.ConversationFull) {
                 retryAction = null
                 st.full = true
+                // The chips go back to the composer and stay through "Continue in a new conversation".
+                if (unsent.isNotEmpty()) st.selections = unsent
             }
             changed {
                 status = ChatStatus.Idle

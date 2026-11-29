@@ -9,6 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -68,6 +72,91 @@ class InteractionTest {
         rule.onNodeWithTag(GhuriChatTags.SEND).assertIsEnabled().performClick()
         assertEquals(listOf("send:Katan er stock 20 kore dao"), actions.calls)
         rule.onNodeWithText("Katan er stock 20 kore dao").assertDoesNotExist()
+    }
+
+    @Test
+    fun selectionsNeedWordsAndTheirChipsRemoveThemselves() {
+        val actions = show(Fixtures.selections)
+        rule.onNodeWithText(en.selectionsNeedWords).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsNotEnabled()
+        rule.onNodeWithContentDescription("${en.removeSelection}: Image “Workshop front” · Gallery.tsx")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+        assertEquals(listOf("removeSelection:s2"), actions.calls)
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("Make it bigger")
+        rule.onNodeWithText(en.selectionsNote(3)).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsEnabled().performClick()
+        assertEquals(listOf("removeSelection:s2", "send:Make it bigger"), actions.calls)
+        // The sent message's chip has no remove button.
+        rule.onNodeWithText("Heading “Brake service” · Hero.tsx").assertIsDisplayed()
+        rule.onNodeWithContentDescription("${en.removeSelection}: Heading “Brake service” · Hero.tsx").assertDoesNotExist()
+    }
+
+    @Test
+    fun aConversationThatCannotTakeSelectionsSaysSoAndOffersANewOne() {
+        val actions = show(Fixtures.selectionsBlocked, bangla = true)
+        rule.onNodeWithText(bn.selectionsNotHere).assertIsDisplayed()
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("এটা বড় করো")
+        rule.onNodeWithTag(GhuriChatTags.SEND).assertIsNotEnabled()
+        rule.onNodeWithText(bn.newConversation).performClick()
+        assertEquals(listOf("new"), actions.calls)
+    }
+
+    @Test
+    fun refusedSelectionsGiveTheWordsBack() {
+        val actions = FakeActions()
+        var state by mutableStateOf(Fixtures.selections.state)
+        rule.setContent {
+            MaterialTheme(colorScheme = LightScheme) {
+                GhuriChatContent(state = state, labels = en, actions = actions)
+            }
+        }
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("Make it bigger")
+        rule.onNodeWithTag(GhuriChatTags.SEND).performClick()
+        rule.onNodeWithText("Make it bigger").assertDoesNotExist()
+        state = state.copy(status = org.ghuri.ai.chat.ChatStatus.Sending, selections = emptyList())
+        rule.waitForIdle()
+        state = Fixtures.selectionsRefused.state
+        rule.waitForIdle()
+        rule.onNodeWithText("Make it bigger").assertIsDisplayed()
+    }
+
+    @Test
+    fun aPageBodyReadsAsWordsAndItsTagsAreOnlyInTheExactValues() {
+        show(Fixtures.confirmPage)
+        rule.onNodeWithText("Questions? Message us on WhatsApp,", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("<mark", substring = true).assertDoesNotExist()
+        rule.onNodeWithText(en.exactValues).performScrollTo().performClick()
+        rule.onNodeWithText("<mark data-check>", substring = true).assertExists()
+    }
+
+    @Test
+    fun theKeyboardClosesOnATapOnTheMessagesADragAndSending() {
+        show(Fixtures.allowed)
+        val field = rule.onNodeWithTag(GhuriChatTags.COMPOSER)
+        field.performClick().assertIsFocused()
+        rule.onNodeWithTag(GhuriChatTags.MESSAGES).performClick()
+        field.assertIsNotFocused()
+
+        field.performClick().assertIsFocused()
+        rule.onNodeWithTag(GhuriChatTags.MESSAGES).performTouchInput { swipeDown() }
+        field.assertIsNotFocused()
+
+        field.performClick().performTextInput("one more set")
+        rule.onNodeWithTag(GhuriChatTags.SEND).performClick()
+        field.assertIsNotFocused()
+    }
+
+    // The tap that closes the keyboard on the empty screen does not take the starters' taps. (Whether focus goes is
+    // checked on the conversation above: under Robolectric, the empty screen's field gets focus back when another test
+    // ran first in the same class, which a phone in touch mode does not do.)
+    @Test
+    fun onTheEmptyScreenATapOnTheTextDoesNotBlockTheStarters() {
+        val actions = show(Fixtures.empty)
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performClick()
+        rule.onNodeWithText(en.emptyTitle).performClick()
+        rule.onNodeWithText("Which parts are running low?").performClick()
+        assertEquals(listOf("send:Which parts are running low?"), actions.calls)
     }
 
     @Test

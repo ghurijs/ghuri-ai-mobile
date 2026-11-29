@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +75,7 @@ import org.ghuri.ai.chat.ChatState
 import org.ghuri.ai.chat.ChatStatus
 import org.ghuri.ai.chat.Labels
 import org.ghuri.ai.chat.PhotoSource
+import org.ghuri.ai.chat.ProblemCode
 import org.ghuri.ai.chat.Upload
 import org.ghuri.ai.chat.UploadError
 import org.ghuri.ai.chat.UploadStatus
@@ -88,9 +91,22 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
     val ready = state.uploads.any { it.status == UploadStatus.Ready }
     val pendingUpload = state.uploads.any { it.status == UploadStatus.Preparing || it.status == UploadStatus.Uploading }
     val failedUpload = state.uploads.any { it.status == UploadStatus.Failed && it.error == UploadError.Upload }
-    val canSend = writable && !busy && (draft.isNotBlank() || ready) && !pendingUpload && !failedUpload
+    // Selections go only with words, and only where the conversation takes them.
+    val selectionsOk = state.selections.isEmpty() || (draft.isNotBlank() && state.canSelect)
+    val canSend = writable && !busy && (draft.isNotBlank() || ready) && !pendingUpload && !failedUpload && selectionsOk
+    // Refused photos or selections, a full conversation, a paused assistant: nothing was sent, so the words come back.
+    var unsent by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.status, state.problem) {
+        if (state.status == ChatStatus.Streaming) unsent = null
+        val text = unsent
+        if (text != null && state.status == ChatStatus.Idle && state.problem?.code in GIVE_BACK) {
+            if (draft.isEmpty()) draft = text
+            unsent = null
+        }
+    }
 
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     fun take(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -126,6 +142,7 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
                 }
             }
         }
+        ComposerSelections(state, hasWords = draft.isNotBlank(), labels = labels, actions = actions)
         if (state.uploads.isNotEmpty()) {
             Column(
                 Modifier
@@ -205,7 +222,10 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
                 }
             } else {
                 RoundButton(labels.send, Modifier.testTag(GhuriChatTags.SEND), enabled = canSend, onClick = {
+                    // Sent: the keyboard goes, so the reply can be seen (as on iOS).
+                    focusManager.clearFocus()
                     actions.send(draft)
+                    unsent = draft
                     draft = ""
                 }) {
                     Icon(Icons.Outlined.ArrowUpward, null, Modifier.size(22.dp))
@@ -226,6 +246,9 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
         )
     }
 }
+
+/** Problems after which nothing was sent, and the words go back to the composer (as the widget does). */
+private val GIVE_BACK = setOf(ProblemCode.PhotosRefused, ProblemCode.SelectionsRefused, ProblemCode.ConversationFull, ProblemCode.Paused)
 
 @Composable
 private fun RoundButton(

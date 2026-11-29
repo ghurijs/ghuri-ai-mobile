@@ -52,6 +52,7 @@ final class AdapterTests: XCTestCase {
             problem: Problem(code: ProblemCode.throttled, retryAfter: KotlinInt(int: 20), message: nil),
             lastTurn: nil, canAttach: true,
             uploads: [Upload(id: "f1", name: "a.jpg", contentType: "image/jpeg", size: 10, status: UploadStatus.failed, progress: 0, error: UploadError.upload, message: nil, attachment: nil)],
+            selections: [], canSelect: false,
             allowances: [Allowance(toolName: "add_part_to_job", title: "Add part to job", grantedAt: "g", expiresAt: "e")],
             full: false, paused: false, continuing: false, continuedFrom: ContinuedFrom(id: "c0", title: "Before"),
             handover: "<handover>\nThis conversation continues an earlier one.\n\nSummary, written by the assistant at the end of that conversation:\n- One\n</handover>",
@@ -91,7 +92,7 @@ final class AdapterTests: XCTestCase {
         let state = ChatState(
             status: ChatStatus.awaitingapproval, conversationId: "c1", messages: [],
             pendingApprovals: [PendingApproval(approvalId: "ap1", toolCallId: "t1", toolName: "x", title: nil, input: input, preview: nil, allowable: nil, started: nil)],
-            problem: nil, lastTurn: nil, canAttach: false, uploads: [], allowances: [], full: false, paused: false,
+            problem: nil, lastTurn: nil, canAttach: false, uploads: [], selections: [], canSelect: false, allowances: [], full: false, paused: false,
             continuing: false, continuedFrom: nil, handover: nil, continuedIn: nil
         )
         let approval = try XCTUnwrap(GhuriStateConverter().state(state).pendingApprovals.first)
@@ -134,6 +135,59 @@ final class AdapterTests: XCTestCase {
         chat.close()
     }
 
+    /// Selections cross both ways: a chip added from Swift reaches the core (cut to Ghuri AI's limits) and comes back,
+    /// a sent message's selections part becomes Swift values, and the labels are the core's.
+    func testSelectionsCrossBothWays() async throws {
+        let chat = Self.signedOutChat(selections: true)
+        let adapter = GhuriChatAdapter(chat: chat, locale: "bn", words: GoGarageKt.GoGarageWords)
+        // The adapter's state follows the core while it is watched (the screen always watches).
+        let watch = adapter.watch { _ in }
+        func until(_ what: String, _ cond: () -> Bool) async throws {
+            for _ in 0..<200 where !cond() { try await Task.sleep(nanoseconds: 10_000_000) }
+            XCTAssertTrue(cond(), what)
+        }
+        XCTAssertEqual(adapter.labels.removeSelection, "সরান")
+        XCTAssertEqual(adapter.labels.selectionsNote(3), "সর্বোচ্চ ৩টি। আরেকটি বাছলে সবচেয়ে পুরোনোটি সরে যাবে।")
+        XCTAssertEqual(adapter.selectionLimit(), 3)
+        let picked = GhuriPageSelection(
+            label: "  Heading “Brake service” · Hero.tsx  ", source: GhuriSourcePlace(file: "app/sections/Hero.tsx", line: 12),
+            within: [GhuriSourcePlace(file: "app/routes/index.tsx")], exact: true, ref: GhuriSelectionRef(type: "section", id: "home/2"),
+            tag: "h1", role: "heading", name: "Brake service", text: String(repeating: "x", count: 200),
+            box: GhuriSelectionBox(x: 0, y: 120, width: 390, height: 48), viewport: GhuriSelectionViewport(width: 390, height: 844),
+            page: "/?preview=secret", version: "draft v4"
+        )
+        let added = await adapter.addSelection(picked)
+        let id = try XCTUnwrap(added)
+        try await until("the chip") { !adapter.state.selections.isEmpty }
+        let waiting = try XCTUnwrap(adapter.state.selections.first)
+        XCTAssertEqual(waiting.id, id)
+        var expected = picked
+        expected.label = "Heading “Brake service” · Hero.tsx"
+        expected.text = String(repeating: "x", count: 159) + "…"
+        expected.page = "/"
+        XCTAssertEqual(waiting.selection, expected)
+        await adapter.removeSelection(id)
+        try await until("no chip") { adapter.state.selections.isEmpty }
+        watch.cancel()
+
+        let state = ChatState(
+            status: ChatStatus.idle, conversationId: "c1",
+            messages: [ChatMessage(id: "u1", role: Role.user, parts: [
+                SelectionsPart(id: "u1-s", selections: [GhuriStateConverter.kotlinSelection(expected)]),
+                TextPart(id: "u1-t", text: "boro koro"),
+            ])],
+            pendingApprovals: [], problem: nil, lastTurn: nil, canAttach: false, uploads: [],
+            selections: [ComposerSelection(id: "s9", selection: PageSelection(label: "Button", source: nil, within: nil, exact: nil, ref: nil, tag: nil, role: nil, name: nil, text: nil, box: nil, viewport: nil, page: nil, version: nil))],
+            canSelect: true, allowances: [], full: false, paused: false, continuing: false, continuedFrom: nil, handover: nil,
+            continuedIn: nil
+        )
+        let s = GhuriStateConverter().state(state)
+        XCTAssertEqual(s.messages.first?.parts.first, .selections(id: "u1-s", selections: [expected]))
+        XCTAssertEqual(s.selections, [GhuriComposerSelection(id: "s9", selection: GhuriPageSelection(label: "Button"))])
+        XCTAssertTrue(s.canSelect)
+        chat.close()
+    }
+
     func testSignedOutReachesTheCoreAsItsOwnException() async {
         let sessions = GhuriSessions(start: { throw GhuriSignedOut() }, refreshUserToken: { _ in }, end: { _ in })
         let error: Error? = await withCheckedContinuation { c in sessions.start { _, e in c.resume(returning: e) } }
@@ -152,11 +206,12 @@ final class AdapterTests: XCTestCase {
         XCTAssertEqual(ForSwiftKt.nsDataOf(bytes: ForSwiftKt.byteArrayOf(data: Data())), Data())
     }
 
-    static func signedOutChat() -> GhuriChat {
+    static func signedOutChat(selections: Bool = false) -> GhuriChat {
         GhuriChat(
             config: GhuriChatConfig(
                 apiUrl: "https://ghuri-tests.invalid", locale: "en", words: GoGarageKt.GoGarageWords, labels: nil,
-                attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil)
+                attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil),
+                selections: selections
             ),
             sessions: GhuriSessions(start: { throw GhuriSignedOut() }, refreshUserToken: { _ in }, end: { _ in }),
             photos: nil

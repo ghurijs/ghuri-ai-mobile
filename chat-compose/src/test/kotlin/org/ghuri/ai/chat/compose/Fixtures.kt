@@ -22,17 +22,21 @@ import org.ghuri.ai.chat.ChangePreview
 import org.ghuri.ai.chat.ChatMessage
 import org.ghuri.ai.chat.ChatState
 import org.ghuri.ai.chat.ChatStatus
+import org.ghuri.ai.chat.ComposerSelection
 import org.ghuri.ai.chat.ContinuedFrom
 import org.ghuri.ai.chat.ConversationList
 import org.ghuri.ai.chat.ConversationSummary
 import org.ghuri.ai.chat.Decision
 import org.ghuri.ai.chat.LocalWord
+import org.ghuri.ai.chat.PageSelection
 import org.ghuri.ai.chat.PendingApproval
 import org.ghuri.ai.chat.PhotoSource
 import org.ghuri.ai.chat.PlaceWords
 import org.ghuri.ai.chat.Problem
 import org.ghuri.ai.chat.ProblemCode
 import org.ghuri.ai.chat.Role
+import org.ghuri.ai.chat.SelectionsPart
+import org.ghuri.ai.chat.SourcePlace
 import org.ghuri.ai.chat.TextPart
 import org.ghuri.ai.chat.ToolPart
 import org.ghuri.ai.chat.ToolState
@@ -400,6 +404,104 @@ object Fixtures {
         ),
     )
 
+    /** A page whose body is HTML (a store's `pages_update`): its words on the card, the tags only in the exact values. */
+    val pageBody = PendingApproval(
+        approvalId = "ap-page",
+        toolCallId = "t-page",
+        toolName = "pages_update",
+        title = "Update page",
+        input = buildJsonObject {
+            put("slug", "contact")
+            put("title", "Contact us")
+            put(
+                "body",
+                "<h2>Visit the workshop</h2><p>Open Sat&ndash;Thu, 10&nbsp;am to 8 pm. Questions? Message us on " +
+                    "<b>WhatsApp</b>,<br/>and call <mark data-check>your phone number</mark>.</p>",
+            )
+        },
+    )
+
+    val confirmPage = Frame(
+        "X_confirm_page",
+        ChatState(
+            status = ChatStatus.AwaitingApproval,
+            conversationId = "c-site",
+            canAttach = true,
+            messages = listOf(
+                user("u1", "Contact page e WhatsApp er kotha likho"),
+                ChatMessage(
+                    "a1",
+                    Role.Assistant,
+                    listOf(
+                        TextPart("a1-t", "Here is the new contact page. It needs your OK."),
+                        tool("t-page", "pages_update", "Update page", ToolState.AwaitingApproval, approvalId = "ap-page"),
+                    ),
+                ),
+            ),
+            pendingApprovals = listOf(pageBody),
+        ),
+        title = "Website changes",
+    )
+
+    /** What the user pointed at on the app's page (a preview beside the chat). */
+    private val heading = PageSelection(
+        label = "Heading “Brake service” · Hero.tsx",
+        source = SourcePlace("app/sections/Hero.tsx", 12),
+        tag = "h1",
+        text = "Brake service",
+        page = "/",
+    )
+    private val bookButton = PageSelection(label = "Button “Book a service” · ServiceCard.tsx", tag = "button")
+    private val photo = PageSelection(label = "Image “Workshop front” · Gallery.tsx", tag = "img")
+    private val pointedAt = listOf(
+        user("u1", "Ei heading ta aro boro koro").let { it.copy(parts = listOf(SelectionsPart("u1-s", listOf(heading))) + it.parts) },
+        ChatMessage(
+            "a1",
+            Role.Assistant,
+            listOf(TextPart("a1-t", "I made the heading “Brake service” one size bigger on the draft. Have a look at the preview.")),
+        ),
+    )
+
+    /** Selections waiting above the composer, and a sent message that pointed at one. */
+    val selections = Frame(
+        "A9_selections",
+        ChatState(
+            conversationId = "c-site",
+            canAttach = true,
+            canSelect = true,
+            messages = pointedAt,
+            selections = listOf(ComposerSelection("s1", bookButton), ComposerSelection("s2", photo)),
+        ),
+        title = "Website changes",
+    )
+
+    /** An opened conversation that cannot take them: the notice, with New conversation. */
+    val selectionsBlocked = Frame(
+        "X_selections_blocked",
+        ChatState(
+            conversationId = "c-invoices",
+            canAttach = true,
+            canSelect = false,
+            messages = listOf(user("u1", "Unpaid invoices this month"), ChatMessage("a1", Role.Assistant, listOf(TextPart("a1-t", "Three are unpaid: #1042, #1047 and #1051.")))),
+            selections = listOf(ComposerSelection("s1", bookButton)),
+        ),
+        title = "Unpaid invoices",
+    )
+
+    /** Ghuri AI did not take them: nothing was sent, the chips are back. */
+    val selectionsRefused = Frame(
+        "X_selections_refused",
+        ChatState(
+            conversationId = "c-site",
+            canAttach = true,
+            canSelect = false,
+            messages = pointedAt,
+            selections = listOf(ComposerSelection("s1", bookButton)),
+            problem = Problem(ProblemCode.SelectionsRefused, message = "This conversation does not take selections from the page."),
+        ),
+        title = "Website changes",
+    )
+
     /** 10:00 on 29 Nov 2026 in Dhaka. */
     const val NOW: Long = 1_795_924_800_000L
 }
@@ -436,4 +538,5 @@ class FakeActions(
     override fun removeUpload(id: String) { calls += "remove:$id" }
     override fun retryUpload(id: String) { calls += "retryUpload:$id" }
     override fun attachmentLimits(): AttachmentLimits? = if (photos) Fixtures.limits else null
+    override fun removeSelection(id: String) { calls += "removeSelection:$id" }
 }

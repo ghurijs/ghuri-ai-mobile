@@ -157,7 +157,12 @@ private struct OneChange: View {
     }
 }
 
-/// A label and its value, read as one line.
+/// Values longer than this, or on several lines, go under their label at full width.
+let sideBySideMax = 40
+/// Lines of a long value shown on the card (all of it is under "Exactly what will be sent").
+let longValueLines = 12
+
+/// A label and its value, read as one: side by side when the value is short, else the value under the label.
 struct ChangeRow: View {
     let label: String
     let value: String
@@ -166,11 +171,13 @@ struct ChangeRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        let stacked = typeSize.isAccessibilitySize || value.count > sideBySideMax || value.contains("\n")
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         layout {
             Text(label).font(font).foregroundStyle(style.colors.muted)
-                .frame(minWidth: typeSize.isAccessibilitySize ? nil : 96, alignment: .leading)
+                .frame(minWidth: stacked ? nil : 96, alignment: .leading)
             Text(value).font(font).foregroundStyle(style.colors.text)
+                .lineLimit(longValueLines)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -310,7 +317,8 @@ private struct LineView: View {
                         Text(summary).font(style.fonts.body).foregroundStyle(on ? style.colors.text : style.colors.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if let first = a.rows.first {
-                            Text(first.value).font(style.fonts.secondary).foregroundStyle(style.colors.muted)
+                            Text(first.value.components(separatedBy: "\n")[0]).font(style.fonts.secondary).foregroundStyle(style.colors.muted)
+                                .lineLimit(1).frame(maxWidth: 140, alignment: .trailing)
                                 .multilineTextAlignment(.trailing)
                         }
                     }
@@ -386,16 +394,17 @@ struct TickMark: View {
     }
 }
 
-/// A filled button: the accent with white text, or a quiet grey one.
+/// A filled button: the accent with text that reads on it, or a quiet grey one.
 struct FilledButtonStyle: ButtonStyle {
     let prominent: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.ghuriChatStyle) private var style
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: style.buttonRadius, style: .continuous)
         return configuration.label
-            .foregroundStyle(prominent ? AnyShapeStyle(style.onAccent) : AnyShapeStyle(.tint))
+            .foregroundStyle(prominent ? AnyShapeStyle(style.onAccent(in: scheme)) : AnyShapeStyle(.tint))
             .background {
                 if prominent {
                     shape.fill(.tint)

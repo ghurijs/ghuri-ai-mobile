@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,9 +33,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,10 +51,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -63,6 +65,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.ghuri.ai.chat.Decision
 import org.ghuri.ai.chat.Labels
 import org.ghuri.ai.chat.PendingApproval
+import org.ghuri.ai.chat.readableValue
 
 /** Items shown per tool before "Show all". */
 private const val FOLDED = 3
@@ -71,13 +74,39 @@ private val pretty = Json { prettyPrint = true }
 
 private fun titleOf(a: PendingApproval) = a.title?.takeIf { it.isNotBlank() } ?: a.toolName
 
-/** A change's lines: the product's preview, else the input's plain values. */
+/**
+ * A change's lines: the product's preview, else the input's plain values. HTML (a page body) is shown as its words;
+ * the exact value is under "Exactly what will be sent".
+ */
 private fun rowsOf(a: PendingApproval): List<Pair<String, String>> {
     a.preview?.changes?.takeIf { it.isNotEmpty() }?.let { changes ->
-        return changes.map { c -> c.label to (c.current?.let { "$it → ${c.next}" } ?: c.next) }
+        return changes.map { c -> c.label to (c.current?.let { "${readableValue(it)} → ${readableValue(c.next)}" } ?: readableValue(c.next)) }
     }
     val input = a.input as? JsonObject ?: return emptyList()
-    return input.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.let { k to it.content } }
+    return input.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.let { k to readableValue(it.content) } }
+}
+
+/** Values longer than this, or on several lines, go under their label at full width. */
+private const val SIDE_BY_SIDE_MAX = 40
+
+/** Lines of a long value shown on the card (all of it is under "Exactly what will be sent"). */
+private const val LONG_VALUE_LINES = 12
+
+/** A label and its value, read as one: side by side when the value is short, else the value under the label. */
+@Composable
+private fun ChangeRow(label: String, value: String, style: androidx.compose.ui.text.TextStyle, labelWeight: Float) {
+    val colors = GhuriChatTheme.colors
+    if (value.length <= SIDE_BY_SIDE_MAX && '\n' !in value) {
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Text(label, style = style, color = colors.muted, modifier = Modifier.weight(labelWeight))
+            Text(value, style = style, color = colors.onBackground, modifier = Modifier.weight(1f - labelWeight))
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = style, color = colors.muted)
+            Text(value, style = style, color = colors.onBackground, maxLines = LONG_VALUE_LINES, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable
@@ -134,10 +163,7 @@ private fun OneChange(a: PendingApproval, labels: Labels, actions: GhuriChatActi
             val rows = rowsOf(a)
             if (rows.isEmpty()) a.preview?.summary?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onBackground) }
             for ((label, value) in rows) {
-                Row(Modifier.semantics(mergeDescendants = true) {}) {
-                    Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.muted, modifier = Modifier.weight(0.34f))
-                    Text(value, style = MaterialTheme.typography.bodyLarge, color = colors.onBackground, modifier = Modifier.weight(0.66f))
-                }
+                ChangeRow(label, value, MaterialTheme.typography.bodyLarge, labelWeight = 0.34f)
             }
         }
         if (a.started == true) Text(labels.outcomeUnknown, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
@@ -317,7 +343,14 @@ private fun GroupBlock(
                     modifier = Modifier.weight(1f),
                 )
                 rowsOf(a).firstOrNull()?.let { (_, value) ->
-                    Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        value.substringBefore('\n'),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp).widthIn(max = 140.dp),
+                    )
                 }
             }
             IconButton(
@@ -355,10 +388,7 @@ private fun LineDetails(a: PendingApproval, labels: Labels) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for ((label, value) in rowsOf(a)) {
-            Row(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.weight(0.4f))
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground, modifier = Modifier.weight(0.6f))
-            }
+            ChangeRow(label, value, MaterialTheme.typography.bodyMedium, labelWeight = 0.4f)
         }
         a.input?.let { input ->
             Text(labels.exactValues, style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.padding(top = 4.dp))

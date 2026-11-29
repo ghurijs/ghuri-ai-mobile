@@ -31,8 +31,20 @@ private fun photosOf(p: JsonObject): List<Attachment>? {
     }
 }
 
-/** Whether a saved user message part carries selections (web only; a mobile client never shows them). */
-private fun hasSelections(p: JsonObject): Boolean = ghuriOf(p)?.get("selections") is JsonArray
+/** What a saved user message pointed at (Ghuri AI keeps it under `providerOptions.ghuri.selections`). */
+private fun selectionsOf(p: JsonObject): List<PageSelection>? {
+    val list = ghuriOf(p)?.get("selections") as? JsonArray ?: return null
+    return list.mapNotNull { s ->
+        val o = s.obj() ?: return@mapNotNull null
+        val label = o["label"].str() ?: return@mapNotNull null
+        try {
+            historyJson.decodeFromJsonElement<PageSelection>(o)
+        } catch (_: Exception) {
+            // A field in a shape this version does not read: the chip still shows what it was.
+            PageSelection(label = label)
+        }
+    }
+}
 
 /** A note Ghuri AI added to the message for the model (today's date): not the user's words, never shown. */
 private fun isNote(p: JsonElement): Boolean = (p.obj()?.let { ghuriOf(it) }?.get("note")).str() != null
@@ -42,7 +54,7 @@ private fun textOf(content: JsonElement?): String {
     val parts = content as? JsonArray ?: return ""
     return parts.mapNotNull { it.obj() }
         .filter {
-            it["type"].str() == "text" && it["text"].str() != null && photosOf(it) == null && !hasSelections(it) &&
+            it["type"].str() == "text" && it["text"].str() != null && photosOf(it) == null && selectionsOf(it) == null &&
                 !isNote(it)
         }
         .joinToString("") { it["text"].str()!! }
@@ -132,13 +144,9 @@ internal fun messagesFromHistory(
             ) {
                 continue
             }
+            val picked = list?.flatMap { selectionsOf(it) ?: emptyList() } ?: emptyList()
             val parts = mutableListOf<MPart>()
-            // Selections (web only) are not shown on mobile: their part is left out, but its id is counted, so ids
-            // stay the widget's.
-            val picked = list?.sumOf { p ->
-                (ghuriOf(p)?.get("selections") as? JsonArray)?.count { it.obj()?.get("label").str() != null } ?: 0
-            } ?: 0
-            if (picked > 0) n++
+            if (picked.isNotEmpty()) parts.add(MSelections("h${n++}", picked))
             if (photos.isNotEmpty()) parts.add(MAttachments("h${n++}", photos))
             if (text.isNotEmpty() || photos.isEmpty()) parts.add(MText("h${n++}", text))
             out.add(MMessage("h${n++}", Role.User, parts))

@@ -96,7 +96,8 @@ final class DemoModel: ObservableObject {
         )
         let config = GhuriChatConfig(
             apiUrl: "https://ai.ghuri.org", locale: language, words: goGarageWords, labels: nil,
-            attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil)
+            attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil),
+            selections: false
         )
         chat = GhuriChatAdapter(chat: GhuriChat(config: config, sessions: sessions, photos: nil), locale: language, words: goGarageWords)
     }

@@ -290,12 +290,114 @@ public struct GhuriAttachment: Sendable, Equatable {
     }
 }
 
+/// A file and line of the product's code (a selection's `source` and `within`).
+public struct GhuriSourcePlace: Sendable, Equatable {
+    public var file: String
+    public var line: Int?
+    public init(file: String, line: Int? = nil) {
+        self.file = file
+        self.line = line
+    }
+}
+
+/// The product's own reference to a selected thing, e.g. `section` / `home/2`.
+public struct GhuriSelectionRef: Sendable, Equatable {
+    public var type: String
+    public var id: String
+    public init(type: String, id: String) {
+        self.type = type
+        self.id = id
+    }
+}
+
+/// Where the element was on the page, in CSS pixels (whole numbers).
+public struct GhuriSelectionBox: Sendable, Equatable {
+    public var x: Int
+    public var y: Int
+    public var width: Int
+    public var height: Int
+    public init(x: Int, y: Int, width: Int, height: Int) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+}
+
+/// The page's viewport when it was picked, in CSS pixels.
+public struct GhuriSelectionViewport: Sendable, Equatable {
+    public var width: Int
+    public var height: Int
+    public init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+    }
+}
+
+/// Something the user pointed at on the app's page (the web widget's `PageSelection`): no picture, a short
+/// description of it. Only `label` is required; the core cuts the text fields to Ghuri AI's limits.
+public struct GhuriPageSelection: Sendable, Equatable {
+    /// What the chip shows, e.g. `Heading "Eid sale" · Hero.tsx` (at most 80 characters).
+    public var label: String
+    /// The file and line of the product's code that made it.
+    public var source: GhuriSourcePlace?
+    /// Files it sits inside, nearest first (at most 3).
+    public var within: [GhuriSourcePlace]
+    /// `source` is on the element itself (false: on an element around it).
+    public var exact: Bool?
+    public var ref: GhuriSelectionRef?
+    public var tag: String?
+    public var role: String?
+    /// Its accessible name (at most 80).
+    public var name: String?
+    /// Its visible text (at most 160).
+    public var text: String?
+    public var box: GhuriSelectionBox?
+    public var viewport: GhuriSelectionViewport?
+    /// A path on the app's page, e.g. `/collections/eid`.
+    public var page: String?
+    /// A version label of what was shown, e.g. `draft v4`.
+    public var version: String?
+
+    public init(
+        label: String, source: GhuriSourcePlace? = nil, within: [GhuriSourcePlace] = [], exact: Bool? = nil,
+        ref: GhuriSelectionRef? = nil, tag: String? = nil, role: String? = nil, name: String? = nil, text: String? = nil,
+        box: GhuriSelectionBox? = nil, viewport: GhuriSelectionViewport? = nil, page: String? = nil, version: String? = nil
+    ) {
+        self.label = label
+        self.source = source
+        self.within = within
+        self.exact = exact
+        self.ref = ref
+        self.tag = tag
+        self.role = role
+        self.name = name
+        self.text = text
+        self.box = box
+        self.viewport = viewport
+        self.page = page
+        self.version = version
+    }
+}
+
+/// A selection waiting in the composer: `id` is the core's own (for `removeSelection`).
+public struct GhuriComposerSelection: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var selection: GhuriPageSelection
+    public init(id: String, selection: GhuriPageSelection) {
+        self.id = id
+        self.selection = selection
+    }
+}
+
 /// One part of a message.
 public enum GhuriMessagePart: Sendable, Equatable {
     /// Words, with the reply's markdown already parsed by the core into blocks (no HTML, ever).
     case text(id: String, text: String, blocks: [GhuriMarkdownBlock])
     case tool(GhuriToolStep)
     case attachments(id: String, attachments: [GhuriAttachment])
+    /// What a user message pointed at on the app's page.
+    case selections(id: String, selections: [GhuriPageSelection])
 }
 
 public enum GhuriRole: String, Sendable, Equatable {
@@ -350,11 +452,13 @@ public struct GhuriPendingApproval: Sendable, Equatable, Identifiable {
 
     /// The change's lines: the product's preview, else the input's plain values (in order).
     public var rows: [(label: String, value: String)] {
+        let read = GhuriReadable.text
         if let changes = preview?.changes, !changes.isEmpty {
-            return changes.map { c in (c.label, c.current.map { "\($0) → \(c.next)" } ?? c.next) }
+            return changes.map { c in (c.label, c.current.map { "\(read($0)) → \(read(c.next))" } ?? read(c.next)) }
         }
         guard case let .object(pairs)? = input else { return [] }
-        return pairs.compactMap { pair in pair.value.plainText.map { (pair.key, $0) } }
+        // A page body (HTML) is shown as its words; the exact value is under "Exactly what will be sent".
+        return pairs.compactMap { pair in pair.value.plainText.map { (pair.key, read($0)) } }
     }
 }
 
@@ -463,13 +567,17 @@ public struct GhuriChatState: Sendable, Equatable {
     public var continuedFrom: GhuriContinuedFrom?
     public var handover: GhuriHandover?
     public var continuedIn: String?
+    /// What the user pointed at on the app's page, waiting in the composer (chips above the box).
+    public var selections: [GhuriComposerSelection]
+    /// Whether the open conversation takes `selections` (false with selections waiting: they cannot be sent here).
+    public var canSelect: Bool
 
     public init(
         status: GhuriChatStatus = .idle, conversationId: String? = nil, messages: [GhuriMessage] = [],
         pendingApprovals: [GhuriPendingApproval] = [], problem: GhuriProblem? = nil, canAttach: Bool = false,
         uploads: [GhuriUpload] = [], allowances: [GhuriAllowance] = [], full: Bool = false, paused: Bool = false,
         continuing: Bool = false, continuedFrom: GhuriContinuedFrom? = nil, handover: GhuriHandover? = nil,
-        continuedIn: String? = nil
+        continuedIn: String? = nil, selections: [GhuriComposerSelection] = [], canSelect: Bool = false
     ) {
         self.status = status
         self.conversationId = conversationId
@@ -485,6 +593,8 @@ public struct GhuriChatState: Sendable, Equatable {
         self.continuedFrom = continuedFrom
         self.handover = handover
         self.continuedIn = continuedIn
+        self.selections = selections
+        self.canSelect = canSelect
     }
 
     /// Whether a message can be written now (not full, paused, read-only or loading).

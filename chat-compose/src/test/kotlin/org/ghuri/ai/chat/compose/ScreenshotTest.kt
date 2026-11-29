@@ -114,4 +114,16 @@ class ScreenshotTest {
     @Test fun allowed() = capture(Fixtures.allowed)
 
     @Test fun continued() = capture(Fixtures.continued)
+
+    // The draft says what to change, so the note under the chips is the limit.
+    @Test fun a9Selections() = capture(Fixtures.selections) { v ->
+        rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput(if (v.bn) "এই দুটো একটু বড় করো" else "Make these two bigger")
+    }
+
+    @Test fun selectionsBlocked() = capture(Fixtures.selectionsBlocked)
+
+    // A page body (HTML) reads as words, under its label; the tags are only in the exact values.
+    @Test fun confirmPage() = capture(Fixtures.confirmPage)
+
+    @Test fun selectionsRefused() = capture(Fixtures.selectionsRefused)
 }

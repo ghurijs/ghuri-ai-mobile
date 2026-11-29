@@ -14,7 +14,8 @@ struct ComposerView: View {
     @State private var pickerShown = false
     @State private var cameraShown = false
     @State private var sourceChoice = false
-    @FocusState private var focused: Bool
+    /// The message field's focus, held by the chat view so a tap or a scroll on the messages can close the keyboard.
+    var focused: FocusState<Bool>.Binding
 
     var body: some View {
         let writable = state.canWrite
@@ -23,7 +24,9 @@ struct ComposerView: View {
         let pendingUpload = state.uploads.contains { $0.status == .preparing || $0.status == .uploading }
         let failedUpload = state.uploads.contains { $0.status == .failed && $0.error == .upload }
         let hasText = !controller.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let canSend = writable && !state.busy && (hasText || ready) && !pendingUpload && !failedUpload
+        // Selections go only with words, and only where the conversation takes them.
+        let selectionsOk = state.selections.isEmpty || (hasText && state.canSelect)
+        let canSend = writable && !state.busy && (hasText || ready) && !pendingUpload && !failedUpload && selectionsOk
         let room = max(1, (limits?.maxCount ?? 0) - state.uploads.count)
 
         VStack(spacing: 8) {
@@ -39,6 +42,9 @@ struct ComposerView: View {
                         .frame(minHeight: 44)
                 }
                 .padding(.horizontal, 4)
+            }
+            if !state.selections.isEmpty {
+                ComposerSelectionsView(state: state, labels: labels, hasWords: hasText)
             }
             if !state.uploads.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -78,7 +84,7 @@ struct ComposerView: View {
                     TextField(placeholder, text: $controller.draft, axis: .vertical)
                         .font(style.fonts.body)
                         .lineLimit(1...6)
-                        .focused($focused)
+                        .focused(focused)
                         .disabled(!writable)
                         .padding(.leading, 14)
                         .padding(.vertical, 11)
@@ -89,7 +95,11 @@ struct ComposerView: View {
                         RoundButton(systemImage: "stop.fill", label: labels.stop, enabled: true) { controller.stop() }
                             .accessibilityIdentifier(GhuriChatIdentifiers.stop)
                     } else {
-                        RoundButton(systemImage: "arrow.up", label: labels.send, enabled: canSend, quiet: !writable) { controller.sendDraft() }
+                        RoundButton(systemImage: "arrow.up", label: labels.send, enabled: canSend, quiet: !writable) {
+                            // Sent: the keyboard goes, so the reply (and the app's tab bar) can be seen.
+                            focused.wrappedValue = false
+                            controller.sendDraft()
+                        }
                             .accessibilityIdentifier(GhuriChatIdentifiers.send)
                     }
                 }
@@ -153,12 +163,13 @@ private struct RoundButton: View {
     var quiet = false
     let action: () -> Void
     @Environment(\.ghuriChatStyle) private var style
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.body.weight(.bold))
-                .foregroundStyle(quiet ? style.colors.muted : style.onAccent)
+                .foregroundStyle(quiet ? style.colors.muted : style.onAccent(in: scheme))
                 .frame(width: 36, height: 36)
                 .background {
                     if quiet {

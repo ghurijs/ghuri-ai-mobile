@@ -163,6 +163,14 @@ public struct GhuriLabels {
     public var problems: [GhuriProblemCode: GhuriProblemLabel]
     public var noConversations: String
     public var loading: String
+    /// A selection chip's remove button.
+    public var removeSelection: String
+    /// Under the chips once words are written: the limit.
+    public var selectionsNote: (_ max: Int) -> String
+    /// Under the chips before any words: selections go only with words.
+    public var selectionsNeedWords: String
+    /// Above the chips in a conversation that cannot take them.
+    public var selectionsNotHere: String
 
     public init(
         language: String, picture: String, showPicture: @escaping (Int, Int) -> String, attachPhoto: String,
@@ -177,7 +185,11 @@ public struct GhuriLabels {
         continueSmallerMessage: String, allowChoice: String, allowHint: @escaping ([String], Bool) -> String,
         allowed: String, confirmedAllowed: String, allowanceBar: @escaping (String) -> String, askEveryTime: String,
         newConversation: String, dismiss: String, full: GhuriFullLabels, many: GhuriManyLabels,
-        problems: [GhuriProblemCode: GhuriProblemLabel], noConversations: String, loading: String
+        problems: [GhuriProblemCode: GhuriProblemLabel], noConversations: String, loading: String,
+        removeSelection: String = "Remove",
+        selectionsNote: @escaping (Int) -> String = { "Up to \($0). Pointing at another replaces the oldest." },
+        selectionsNeedWords: String = "Say what to change.",
+        selectionsNotHere: String = "This conversation can't take these. Start a new conversation to send them."
     ) {
         self.language = language
         self.picture = picture
@@ -234,6 +246,10 @@ public struct GhuriLabels {
         self.problems = problems
         self.noConversations = noConversations
         self.loading = loading
+        self.removeSelection = removeSelection
+        self.selectionsNote = selectionsNote
+        self.selectionsNeedWords = selectionsNeedWords
+        self.selectionsNotHere = selectionsNotHere
     }
 
     /// A problem's wording (a code the labels lack falls back to "Something went wrong").

@@ -36,7 +36,7 @@ enum Piece: Identifiable {
             case let .text(id, text, blocks):
                 flush()
                 if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { out.append(.text(id: id, blocks: blocks)) }
-            case .attachments:
+            case .attachments, .selections:
                 flush()
             }
         }
@@ -106,6 +106,8 @@ private struct UserMessageView: View {
         VStack(alignment: .trailing, spacing: 6) {
             ForEach(Array(message.parts.enumerated()), id: \.offset) { _, part in
                 switch part {
+                case let .selections(_, selections):
+                    SentSelectionsView(selections: selections, labels: labels)
                 case let .attachments(_, attachments):
                     HStack(spacing: 6) {
                         ForEach(Array(attachments.enumerated()), id: \.offset) { i, a in
