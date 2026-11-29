@@ -92,16 +92,20 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val picker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(maxOf(2, limits?.maxCount ?: 2)),
-    ) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+    fun take(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         scope.launch {
             val picked = withContext(Dispatchers.IO) { uris.mapNotNull { readPhoto(context.contentResolver, it) } }
             val ids = actions.addPhotos(picked.map { it.first })
             ids.zip(picked).forEach { (id, p) -> p.second?.let { thumbs[id] = it } }
         }
     }
+    // How many more fit. The multiple picker needs at least 2; with room for one, the single picker is used. The core
+    // still checks the count, and refuses any photo over it as "Too many".
+    val room = ((limits?.maxCount ?: 0) - state.uploads.size).coerceAtLeast(1)
+    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxOf(2, room))) { take(it) }
+    val pickOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> take(listOfNotNull(uri)) }
+    val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
 
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
         for (a in state.allowances) {
@@ -155,7 +159,7 @@ internal fun Composer(state: ChatState, labels: Labels, actions: GhuriChatAction
         ) {
             if (limits != null) {
                 IconButton(
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onClick = { if (room == 1) pickOne.launch(request) else pickMany.launch(request) },
                     enabled = writable && state.uploads.size < limits.maxCount,
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = labels.attachPhoto, tint = colors.onBackground.copy(alpha = if (writable) 1f else 0.38f))

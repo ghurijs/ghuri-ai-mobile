@@ -47,7 +47,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +90,10 @@ class DemoModel : ViewModel() {
     var error by mutableStateOf<String?>(null)
     var codeSent by mutableStateOf(false)
 
+    /** What is being typed on the sign-in screen: in memory only, cleared once used. */
+    var phone by mutableStateOf("")
+    var code by mutableStateOf("")
+
     /** The chat screen drawn from an empty state, with no sign-in and nothing sent (for a first look). */
     var preview by mutableStateOf(false)
 
@@ -123,6 +126,7 @@ class DemoModel : ViewModel() {
 
     fun verify(phone: String, code: String) = run {
         val user = api.verify(phone, code)
+        this.code = ""
         me = user
         if (user.memberships.size == 1) open(user.memberships.single())
     }
@@ -148,6 +152,8 @@ class DemoModel : ViewModel() {
         garage = null
         me = null
         codeSent = false
+        phone = ""
+        code = ""
     }
 
     override fun onCleared() {
@@ -217,9 +223,10 @@ private fun LanguageSwitch(model: DemoModel) {
 @Composable
 private fun SignIn(model: DemoModel) {
     val lang = model.language
-    var phone by rememberSaveable { mutableStateOf("") }
-    // The code is typed by the person, never stored.
-    var code by rememberSaveable { mutableStateOf("") }
+    // The number and the SMS code live in the ViewModel (memory only), never in saved instance state, which the
+    // system may write to disk.
+    var phone by model::phone
+    var code by model::code
     Column(
         Modifier
             .fillMaxSize()

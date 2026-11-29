@@ -20,6 +20,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,13 +119,41 @@ public class GhuriChatController(private val chat: GhuriChat, private val scope:
     override fun retryUpload(id: String): Unit = go { retryUpload(id) }
     override fun attachmentLimits(): AttachmentLimits = chat.attachmentLimits()
 
+    /** Whether this controller still works for its chat (false once the screen moved on to another chat). */
+    internal val active: Boolean get() = scope.isActive
+
     internal fun foreground() = go { appForeground() }
     internal fun background() = go { appBackground() }
     internal fun loadCapabilities() = go { loadCapabilities() }
 }
 
-internal class ControllerHolder(chat: GhuriChat) : ViewModel() {
-    val controller = GhuriChatController(chat, viewModelScope)
+/**
+ * The controller of the chat a screen shows, in that screen's ViewModel: the same one across a rotation, a new one
+ * (and the old one's work stopped) when the screen is given another chat, and none once the screen is gone for good.
+ */
+internal class ControllerHolder : ViewModel() {
+    private var chat: GhuriChat? = null
+    private var scope: CoroutineScope? = null
+    private var controller: GhuriChatController? = null
+
+    fun controllerFor(chat: GhuriChat): GhuriChatController {
+        controller?.takeIf { this.chat === chat }?.let { return it }
+        scope?.cancel()
+        val parent = viewModelScope.coroutineContext
+        val next = CoroutineScope(parent + SupervisorJob(parent[Job]))
+        this.chat = chat
+        scope = next
+        return GhuriChatController(chat, next).also { controller = it }
+    }
+
+    /** The screen left for good (not a rotation): stop [chat]'s controller. */
+    fun release(chat: GhuriChat) {
+        if (this.chat !== chat) return
+        scope?.cancel()
+        scope = null
+        controller = null
+        this.chat = null
+    }
 }
 
 internal class ChatHolder(val chat: GhuriChat) : ViewModel() {
@@ -147,6 +179,7 @@ public fun rememberGhuriChat(key: String? = null, factory: () -> GhuriChat): Ghu
  *   language without a new chat.
  * - [words]: the app's title, subtitle and starters (level 2); [slots]: its own cards and buttons (level 3).
  * - [onBack]: the top bar's back arrow (none when null).
+ * - [key]: tells two chat screens on one screen apart. Giving the screen another chat stops the work of the one before.
  *
  * Colours, type and shapes come from the app's MaterialTheme; [GhuriChatTheme] overrides them (level 1).
  */
@@ -159,11 +192,27 @@ public fun GhuriChatScreen(
     slots: GhuriChatSlots = GhuriChatSlots(),
     screenWords: ScreenWords = ScreenWords.matching(labels),
     onBack: (() -> Unit)? = null,
+    key: String? = null,
 ) {
-    val holder: ControllerHolder = viewModel(key = "ghuri-chat-controller:${System.identityHashCode(chat)}") {
-        ControllerHolder(chat)
-    }
-    val controller = holder.controller
+    GhuriChatScreen(chat, modifier, labels, words, slots, screenWords, onBack, key) {}
+}
+
+/** [GhuriChatScreen], telling tests which controller it uses. */
+@Composable
+internal fun GhuriChatScreen(
+    chat: GhuriChat,
+    modifier: Modifier,
+    labels: Labels,
+    words: GhuriChatWords,
+    slots: GhuriChatSlots,
+    screenWords: ScreenWords,
+    onBack: (() -> Unit)?,
+    key: String?,
+    onController: (GhuriChatController) -> Unit,
+) {
+    val holder: ControllerHolder = viewModel(key = "ghuri-chat-screen:${key ?: ""}") { ControllerHolder() }
+    val controller = remember(chat) { holder.controllerFor(chat) }
+    onController(controller)
     val state by chat.state.collectAsStateWithLifecycle()
     val titles by controller.titles.collectAsStateWithLifecycle()
 
@@ -183,6 +232,9 @@ public fun GhuriChatScreen(
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+    DisposableEffect(holder, chat) {
+        onDispose { if (activity?.isChangingConfigurations != true) holder.release(chat) }
     }
 
     GhuriChatContent(

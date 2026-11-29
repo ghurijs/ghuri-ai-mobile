@@ -3,6 +3,10 @@
 package org.ghuri.ai.chat.compose
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -10,6 +14,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +33,7 @@ import org.ghuri.ai.chat.SessionProvider
 import org.ghuri.ai.chat.SignedOutException
 import org.ghuri.ai.chat.labelsFor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -100,10 +106,12 @@ class InteractionTest {
     }
 
     @Test
-    fun confirmsAllWhenAllAreTicked() {
+    fun confirmsExactlyTheChangesOnTheCard() {
         val actions = show(Fixtures.confirmMany)
         rule.onNodeWithText(en.confirmN(23)).performScrollTo().performClick()
-        assertEquals(listOf("approveAll:false"), actions.calls)
+        // An explicit decision for each change drawn, never "approve whatever is waiting".
+        assertEquals(listOf("decide"), actions.calls)
+        assertEquals(Fixtures.manyApprovals.map { Decision(it.approvalId, approved = true) }, actions.decisions.single())
     }
 
     @Test
@@ -118,10 +126,23 @@ class InteractionTest {
     }
 
     @Test
-    fun cancelsAll() {
+    fun cancelsAllTheChangesOnTheCard() {
         val actions = show(Fixtures.confirmMany)
         rule.onNodeWithText(en.cancelAll).performScrollTo().performClick()
-        assertEquals(listOf("rejectAll"), actions.calls)
+        assertEquals(listOf("decide"), actions.calls)
+        assertEquals(Fixtures.manyApprovals.map { Decision(it.approvalId, approved = false) }, actions.decisions.single())
+    }
+
+    @Test
+    fun aLineOpensToEveryChangeAndTheExactInput() {
+        val actions = show(Fixtures.confirmMany)
+        rule.onNodeWithText("\"job\": 1042", substring = true).assertDoesNotExist()
+        rule.onAllNodesWithContentDescription(en.many.details)[0].performScrollTo().performClick()
+        rule.onNodeWithText("Oil filter").assertExists()
+        rule.onNodeWithText("\"job\": 1042", substring = true).assertExists()
+        // Opening a line does not tick or untick it.
+        rule.onNodeWithText(en.confirmN(23)).assertExists()
+        assertEquals(emptyList<String>(), actions.calls)
     }
 
     @Test
@@ -255,5 +276,46 @@ class InteractionTest {
         rule.waitUntil(5_000) { asked.isCompleted }
         rule.onNodeWithText(en.emptyTitle).assertExists()
         chat.close()
+    }
+
+    private fun quietChat() = GhuriChat(
+        GhuriChatConfig(apiUrl = "https://ai.example.com", words = GarageWords),
+        object : SessionProvider {
+            override suspend fun start(): SessionInfo = throw SignedOutException()
+            override suspend fun refreshUserToken(sessionId: String) {}
+        },
+    )
+
+    @Test
+    fun anotherChatStopsTheFirstChatsController() {
+        val a = quietChat()
+        val b = quietChat()
+        var shown by mutableStateOf(a)
+        var visible by mutableStateOf(true)
+        val controllers = mutableListOf<GhuriChatController>()
+        rule.setContent {
+            MaterialTheme(LightScheme) {
+                if (visible) {
+                    GhuriChatScreen(shown, Modifier, shown.labels, GhuriChatWords(), GhuriChatSlots(), ScreenWords.English, null, null) {
+                        if (it !in controllers) controllers += it
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val first = controllers.single()
+        assertTrue(first.active)
+        shown = b
+        rule.waitForIdle()
+        assertEquals(2, controllers.size)
+        assertFalse("A's collector still runs", first.active)
+        val second = controllers.last()
+        assertTrue(second.active)
+        // The screen leaving for good stops B's too.
+        visible = false
+        rule.waitForIdle()
+        assertFalse(second.active)
+        a.close()
+        b.close()
     }
 }

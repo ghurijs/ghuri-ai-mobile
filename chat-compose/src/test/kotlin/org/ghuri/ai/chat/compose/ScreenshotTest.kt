@@ -10,11 +10,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -82,6 +84,11 @@ class ScreenshotTest {
 
     // The mockup shows one stock change unticked.
     @Test fun a4ConfirmMany() = capture(Fixtures.confirmMany) { rule.onNodeWithText("Oil filter · shelf B2").performClick() }
+
+    // A line of the compact list opened to every change and exactly what will be sent.
+    @Test fun a4LineOpened() = capture(Fixtures.confirmMany, "A4_confirm_many_line_opened") { v ->
+        rule.onAllNodesWithContentDescription(labelsFor(if (v.bn) "bn" else "en").many.details)[0].performScrollTo().performClick()
+    }
 
     // The mockup shows a draft being written next to the photos.
     @Test fun a5Photos() = capture(Fixtures.photos) { rule.onNodeWithTag(GhuriChatTags.COMPOSER).performTextInput("পেছনের দরজার ছবিও দিলাম") }

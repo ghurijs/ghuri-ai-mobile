@@ -30,6 +30,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -224,19 +228,14 @@ private fun ManyChanges(pending: List<PendingApproval>, labels: Labels, actions:
     }
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(
-            onClick = { actions.rejectAll() },
+            // Only the changes this card drew, never whatever else is waiting by the time of the tap.
+            onClick = { actions.decide(pending.map { Decision(it.approvalId, approved = false) }) },
             enabled = enabled,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             shape = GhuriChatTheme.shapes.button,
         ) { Text(labels.cancelAll, color = colors.onBackground) }
         Button(
-            onClick = {
-                if (tickedCount == pending.size) {
-                    actions.approveAll(false)
-                } else {
-                    actions.decide(pending.map { Decision(it.approvalId, approved = it.approvalId !in unticked) })
-                }
-            },
+            onClick = { actions.decide(pending.map { Decision(it.approvalId, approved = it.approvalId !in unticked) }) },
             enabled = enabled && tickedCount > 0,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             shape = GhuriChatTheme.shapes.button,
@@ -295,29 +294,44 @@ private fun GroupBlock(
         Text(labels.many.ticked(ticked, items.size), style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
     val shown = if (all || items.size <= FOLDED + 1) items else items.take(FOLDED)
+    // Lines opened to their exact values: nothing that will be sent is summarised away.
+    var opened by rememberSaveable(tool) { mutableStateOf(listOf<String>()) }
     for (a in shown) {
         val on = a.approvalId !in unticked
-        // The whole line ticks, not only the box: a bigger target, read as one checkbox.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .toggleable(value = on, enabled = enabled, role = Role.Checkbox) {
-                    onChange(if (it) unticked - a.approvalId else unticked + a.approvalId)
+        val open = a.approvalId in opened
+        Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The line ticks, not only the box: a bigger target, read as one checkbox.
+            Row(
+                Modifier
+                    .weight(1f)
+                    .toggleable(value = on, enabled = enabled, role = Role.Checkbox) {
+                        onChange(if (it) unticked - a.approvalId else unticked + a.approvalId)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = on, onCheckedChange = null, enabled = enabled, colors = checkColors, modifier = Modifier.padding(12.dp))
+                Text(
+                    a.preview?.summary?.takeIf { it.isNotBlank() } ?: titleOf(a),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (on) colors.onBackground else colors.muted,
+                    modifier = Modifier.weight(1f),
+                )
+                rowsOf(a).firstOrNull()?.let { (_, value) ->
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(start = 8.dp))
                 }
-                .padding(end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = on, onCheckedChange = null, enabled = enabled, colors = checkColors, modifier = Modifier.padding(12.dp))
-            Text(
-                a.preview?.summary?.takeIf { it.isNotBlank() } ?: titleOf(a),
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (on) colors.onBackground else colors.muted,
-                modifier = Modifier.weight(1f),
-            )
-            rowsOf(a).firstOrNull()?.let { (_, value) ->
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(start = 8.dp))
+            }
+            IconButton(
+                onClick = { opened = if (open) opened - a.approvalId else opened + a.approvalId },
+                modifier = Modifier.semantics { stateDescription = if (open) labels.showLess else labels.showMore },
+            ) {
+                Icon(
+                    if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = labels.many.details,
+                    tint = colors.muted,
+                )
             }
         }
+        if (open) LineDetails(a, labels)
     }
     if (items.size > FOLDED + 1) {
         Text(
@@ -329,5 +343,26 @@ private fun GroupBlock(
                 .clickable(role = Role.Button) { all = !all }
                 .padding(PaddingValues(horizontal = 16.dp, vertical = 14.dp)),
         )
+    }
+}
+
+/** An opened line of the compact list: every change the product described, then exactly what will be sent. */
+@Composable
+private fun LineDetails(a: PendingApproval, labels: Labels) {
+    val colors = GhuriChatTheme.colors
+    Column(
+        Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for ((label, value) in rowsOf(a)) {
+            Row(Modifier.semantics(mergeDescendants = true) {}) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.weight(0.4f))
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground, modifier = Modifier.weight(0.6f))
+            }
+        }
+        a.input?.let { input ->
+            Text(labels.exactValues, style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.padding(top = 4.dp))
+            ExactValues(input)
+        }
     }
 }
