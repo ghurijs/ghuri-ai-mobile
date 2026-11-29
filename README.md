@@ -32,14 +32,14 @@ dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 // shared/build.gradle.kts
 kotlin {
     sourceSets {
-        commonMain.dependencies { api("org.ghuri:ai-chat:0.1.0") }
+        commonMain.dependencies { api("org.ghuri:ai-chat:0.2.0") }
     }
 }
 ```
 
-An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.1.0")`, which brings
-the core with it. Until 0.1.0 is on Maven Central, `./gradlew publishToMavenLocal` in this repository and `mavenLocal()`
-in the app's repositories give the same coordinates.
+An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.2.0")`, which brings
+the core with it. Until a version is on Maven Central, `./gradlew publishToMavenLocal` in this repository and
+`mavenLocal()` in the app's repositories give the same coordinates.
 
 `api` so the app's iOS framework exports the chat's types to Swift. An app must not link a second Kotlin framework:
 the chat reaches SwiftUI through the app's own one.
@@ -82,7 +82,7 @@ val chat = GhuriChat(
 
 ```kotlin
 chat.state: StateFlow<ChatState>   // status, messages (text blocks, tool steps, photos), pendingApprovals, problem, …
-chat.events: Flow<ChatEvent>       // ToolResult, ApprovalPending, TurnEnd, AttachmentErrorEvent
+chat.events: Flow<ChatEvent>       // ToolResult, ApprovalPending, TurnEnd, AttachmentErrorEvent, SelectionRemoved, SelectionSent
 chat.labels: Labels                // every word, in the chat's language, with the product's words
 
 chat.send("Katan er stock 20 kore dao")
@@ -91,6 +91,7 @@ chat.stop(); chat.retry(); chat.reload(); chat.dismissProblem()
 chat.continueConversation(); chat.newConversation(); chat.openConversation(id); chat.listConversations()
 chat.addPhoto(PhotoSource(bytes, name, contentType)); chat.removeUpload(id); chat.retryUpload(id)
 chat.revokeAllowance(toolName)
+chat.addSelection(PageSelection(label = "…")); chat.removeSelection(id)   // see "Pointing at the app's page"
 chat.appForeground(); chat.appBackground()   // from the app's lifecycle
 chat.end()                                   // sign-out
 ```
@@ -103,6 +104,48 @@ chat.end()                                   // sign-out
   italic, strikethrough, code, links). Never HTML; only http(s) and mailto links; images show their alt text.
 - Confirmations are only ever made from a tap on the card on screen: no deep link, notification or shortcut may call
   `decide()`.
+
+## Pointing at the app's page (0.2.0)
+
+An app that shows a page beside the chat (the merchant app's store preview) can let the user tap an element of it and
+point Ghuri AI at it, as the web widget's `addSelection` does (`docs/preview-picker.md` in `ghurijs/ghuri-ai`). Only an
+app that can point asks for it:
+
+```kotlin
+val chat = GhuriChat(GhuriChatConfig(apiUrl = "https://ai.ghuri.org", locale = "bn", selections = true), sessions)
+
+// From the page's picker (no screenshot: a short description of the element). Only `label` is required.
+val id: String? = chat.addSelection(
+    PageSelection(
+        label = "Heading “Eid sale” · Hero.tsx",                 // what the chip shows (cut to 80 characters)
+        source = SourcePlace("app/sections/Hero.tsx", 12),       // the product's code that made it
+        ref = SelectionRef("section", "home/2"), tag = "h1", text = "Eid sale",
+        box = SelectionBox(0, 120, 390, 48), viewport = SelectionViewport(390, 844),
+        page = "/", version = "draft v4",
+    ),
+)
+chat.removeSelection(id!!)        // or clearSelections(); selectionLimit() is the most one message may carry
+```
+
+- `addSelection` returns null when the app's profile does not take selections (Ghuri AI's `GET /v1/capabilities`,
+  `selections.enabled`) or the label is blank. Up to 3 wait in `state.selections` (or the profile's `maxCount`); one
+  more replaces the oldest (`ChatEvent.SelectionRemoved`). Text fields are cut to Ghuri AI's limits, as the widget
+  cuts them; `page` loses its query and fragment.
+- They go with the next message that has words (`ChatEvent.SelectionSent`), and the sent message shows a
+  `SelectionsPart` (history too). Whether a conversation takes them is pinned by its profile: `state.canSelect` is
+  false where it does not, and nothing is sent until the user removes them or starts a new conversation, which keeps
+  them. If Ghuri AI refuses them (`ProblemCode.SelectionsRefused`), or the conversation is full or the assistant
+  paused, nothing was sent and the chips come back.
+- Both ready-made screens draw the chips above the composer (with a remove button), the note under them, the
+  "This conversation can't take these" notice with New conversation, and the chips of a sent message. On iOS,
+  `GhuriChatController.addSelection(GhuriPageSelection(…))` (or `GhuriChatSource.addSelection`) adds one.
+- Everything in a selection comes from the page, so Ghuri AI treats it as untrusted data: it never reaches a
+  confirmation or an allowance.
+
+From 0.1.0: `ChatState` has two more fields, `MessagePart` has `SelectionsPart`, and on iOS `GhuriMessagePart` has
+`.selections` (a `switch` over it needs the case) and `GhuriChatConfig` takes `selections:` (Swift has no default
+arguments for Kotlin). `GhuriChatActions` and `GhuriChatSource` gain the selection calls with defaults, so an app's own
+implementation still builds.
 
 ## The ready-made Android screen
 
@@ -154,7 +197,7 @@ framework), and the screen reads it through a small protocol, `GhuriChatSource`.
 1. In the app's KMP `shared` module, export the core: `api("org.ghuri:ai-chat:…")` and, in `binaries.framework { }`,
    `export("org.ghuri:ai-chat:…")`. (`ios/shared/` is such a module, for the demo.)
 2. Add the package in Xcode (File › Add Package Dependencies…, this repository's URL, "Up to Next Minor Version" from
-   `0.1.0`, the same version as `org.ghuri:ai-chat`) and link `GhuriAIChatUI` to the app target.
+   `0.2.0`, the same version as `org.ghuri:ai-chat`) and link `GhuriAIChatUI` to the app target.
 3. Copy `ios/Adapter/GhuriChatAdapter.swift` (from the same version's tag) into the app target once. If the app's
    framework is not called `Shared`, change its `import Shared` line; nothing else.
 
@@ -162,7 +205,8 @@ framework), and the screen reads it through a small protocol, `GhuriChatSource`.
 let words = PlaceWords(place: LocalWord(en: "garage", bn: "গ্যারেজ"), screen: LocalWord(en: "app", bn: "অ্যাপ"))
 let chat = GhuriChat(
     config: GhuriChatConfig(apiUrl: "https://ai.ghuri.org", locale: "bn", words: words, labels: nil,
-                            attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil)),
+                            attachments: AttachmentOptions(accept: nil, maxCount: nil, maxBytes: nil, maxEdge: nil, targetBytes: nil),
+                            selections: false),   // true: the app lets the user point at its page
     sessions: GhuriSessions(                       // the app's own backend; throw GhuriSignedOut() when signed out
         start: { try await backend.startAssistantSession() },
         refreshUserToken: { try await backend.refreshAssistant($0) },
@@ -200,9 +244,10 @@ xcodebuild test -project ios/Demo/GhuriDemo.xcodeproj -scheme GhuriDemo -destina
 ```
 
 The second runs the package's own tests (picture limits, exact values, folding). The third builds the demo and runs its
-tests: snapshots of every mockup frame in light, dark and Bangla (written to `ios/screenshots/`), the adapter against the
-real core, and taps on the running screen (send, confirm one, confirm many with one unticked, cancel all, a line's exact
-values, stop, retry, revoke an allowance, open a conversation). `ios/Demo/` is a small app (never published): sign in to
+tests: snapshots of every mockup frame in light, dark and Bangla (written to `ios/screenshots/`; selection chips
+waiting, refused, and in a conversation that cannot take them included), the adapter against the real core, and taps
+on the running screen (send, confirm one, confirm many with one unticked, cancel all, a line's exact values, stop,
+retry, revoke an allowance, open a conversation). `ios/Demo/` is a small app (never published): sign in to
 GoGarageBD with a phone number and SMS code, pick a garage, chat, switch English/Bangla, or look at the chat screen first
 without signing in. To run it, build the framework (above), open `ios/Demo/GhuriDemo.xcodeproj` and run the `GhuriDemo`
 scheme on a simulator; no team or signing identity is needed. `ios/Demo/project.yml` regenerates the project with
