@@ -284,8 +284,8 @@ private struct EmptyChatView: View {
                 .padding(.horizontal, 20)
                 .frame(minHeight: geo.size.height)
             }
-            // Dragging the empty screen closes the keyboard too, even when everything fits.
-            .scrollDismissesKeyboard(.interactively)
+            // Any drag on the empty screen closes the keyboard (nothing to read there), even when everything fits.
+            .scrollDismissesKeyboard(.immediately)
             .modifier(AlwaysBounce())
         }
     }

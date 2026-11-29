@@ -62,13 +62,16 @@ final class InteractionTests: XCTestCase {
         let app = launch("X_allowed")
         composer(app).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        app.scrollViews.firstMatch.tap()
+        // A tap on the messages, high on the screen (never under the keyboard).
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         waitForNoKeyboard(app)
 
         let empty = launch("I1_empty")
         composer(empty).tap()
         XCTAssertTrue(empty.keyboards.firstMatch.waitForExistence(timeout: 5))
-        empty.scrollViews.firstMatch.swipeDown()
+        // A drag on the empty screen, above the keyboard.
+        empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: empty.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
         waitForNoKeyboard(empty)
 
         composer(empty).tap()
