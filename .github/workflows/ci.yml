@@ -134,7 +134,7 @@ jobs:
       - name: Demo app, snapshots of every mockup frame, adapter and tap tests
         run: |
           xcodebuild test -project ios/Demo/GhuriDemo.xcodeproj -scheme GhuriDemo \
-            -destination id=${{ steps.sim.outputs.udid }} -derivedDataPath build/demo -resultBundlePath build/demo.xcresult -quiet
+            -destination id=${{ steps.sim.outputs.udid }} -derivedDataPath build/demo -resultBundlePath build/demo.xcresult
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4

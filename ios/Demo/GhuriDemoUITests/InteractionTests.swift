@@ -75,8 +75,10 @@ final class InteractionTests: XCTestCase {
         let line = app.buttons["ghuri-line-stock-0"]
         reveal(line, in: app)
         line.tap()
+        let confirm = app.buttons["Confirm 22"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "one fewer to confirm: \(app.buttons.allElementsBoundByIndex.map(\.label))")
         XCTAssertFalse(line.isSelected, "unticked")
-        app.buttons["Confirm 22"].tap()
+        confirm.tap()
         let decided = waitForCall(app, "decide:").dropFirst("decide:".count).split(separator: ",")
         XCTAssertEqual(decided.count, 23, "one decision for every change the card drew")
         XCTAssertTrue(decided.contains("stock-0=no"))
