@@ -32,12 +32,12 @@ dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 // shared/build.gradle.kts
 kotlin {
     sourceSets {
-        commonMain.dependencies { api("org.ghuri:ai-chat:0.2.0") }
+        commonMain.dependencies { api("org.ghuri:ai-chat:0.3.0") }
     }
 }
 ```
 
-An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.2.0")`, which brings
+An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.3.0")`, which brings
 the core with it. Until a version is on Maven Central, `./gradlew publishToMavenLocal` in this repository and
 `mavenLocal()` in the app's repositories give the same coordinates.
 
@@ -107,7 +107,7 @@ chat.end()                                   // sign-out
 - Confirmations are only ever made from a tap on the card on screen: no deep link, notification or shortcut may call
   `decide()`.
 
-## Mobile networks: a reply whose connection was lost
+## Mobile networks: a reply whose connection was lost (0.3.0)
 
 On a phone the connection sometimes closes in the middle of a reply (4G, a network switch). Ghuri AI still finishes the
 turn, so the chat does not show an error or "Outcome unknown" straight away:
@@ -223,7 +223,7 @@ framework), and the screen reads it through a small protocol, `GhuriChatSource`.
 1. In the app's KMP `shared` module, export the core: `api("org.ghuri:ai-chat:…")` and, in `binaries.framework { }`,
    `export("org.ghuri:ai-chat:…")`. (`ios/shared/` is such a module, for the demo.)
 2. Add the package in Xcode (File › Add Package Dependencies…, this repository's URL, "Up to Next Minor Version" from
-   `0.2.0`, the same version as `org.ghuri:ai-chat`) and link `GhuriAIChatUI` to the app target.
+   `0.3.0`, the same version as `org.ghuri:ai-chat`) and link `GhuriAIChatUI` to the app target.
 3. Copy `ios/Adapter/GhuriChatAdapter.swift` (from the same version's tag) into the app target once. If the app's
    framework is not called `Shared`, change its `import Shared` line; nothing else.
 
