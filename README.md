@@ -107,6 +107,30 @@ chat.end()                                   // sign-out
 - Confirmations are only ever made from a tap on the card on screen: no deep link, notification or shortcut may call
   `decide()`.
 
+## Mobile networks: a reply whose connection was lost
+
+On a phone the connection sometimes closes in the middle of a reply (4G, a network switch). Ghuri AI still finishes the
+turn, so the chat does not show an error or "Outcome unknown" straight away:
+
+- It reads the conversation (`GET /v1/conversations/<id>`), and while Ghuri AI says `turnInProgress` it waits and reads
+  again: after 1, 2 and 3 s, then every 5 s, for about two minutes (`GhuriChatConfig.recoverDelays`, the web widget's
+  `recoverDelays`; an empty list turns this off). Meanwhile the chat stays busy (`Streaming`), running steps stay
+  running, and Stop ends the wait.
+- When the turn has ended, the conversation is shown as Ghuri AI saved it: the answer, each step's result
+  (`ChatEvent.ToolResult` for the ones the stream never delivered), a change still waiting. If `lastTurn.status` is
+  `error`, the `cut-off` problem is shown over what was saved.
+- Only when it cannot be read (four failed reads in a row), the waits run out, or an older Ghuri AI does not send
+  `lastTurn`, the reply is shown as before: `cut-off`, with "check before trying again" on a confirmed change, a Reload
+  button, and a reload by itself after 5, 15 and 30 s.
+- The same for a confirmation (`decide`, `approveAll`) whose request failed before any answer: the conversation is read
+  first, and the cards come back only if Ghuri AI still has them waiting untouched.
+- `reload()`, `openConversation()` and `appForeground()` wait in the same way while a turn is still running.
+- Nothing is ever sent twice: recovery only reads.
+- Ghuri AI sends an SSE comment (`: keep-alive`) after 15 s of silence; the reader skips it. The idle read timeout is
+  45 s (three missed keep-alives), the connect timeout 15 s, and a stream has no total timeout.
+
+No screen changes: both ready-made screens draw the state above as they draw any reply being written.
+
 ## Pointing at the app's page (0.2.0)
 
 An app that shows a page beside the chat (the merchant app's store preview) can let the user tap an element of it and

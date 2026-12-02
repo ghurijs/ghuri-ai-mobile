@@ -55,23 +55,33 @@ class Reply(
     val fail: Boolean = false,
     /** Wait for this before answering. */
     val gate: CompletableDeferred<Unit>? = null,
+    /** After the body, the connection fails (a phone that lost its network mid-reply). */
+    val drop: Boolean = false,
 )
 
 fun sseReply(text: String, piece: Int = 7, hold: Boolean = false) =
     Reply(body = text, contentType = "text/event-stream", piece = piece, hold = hold)
 
+/** The first [events] events of a stream, then the connection fails. `x-turn-id` as Ghuri AI sends it. */
+fun droppedReply(text: String, events: Int, turnId: Int = 2) = Reply(
+    body = text.split("\n\n").filter { it.startsWith("data: ") }.take(events).joinToString("") { "$it\n\n" },
+    contentType = "text/event-stream",
+    headers = mapOf("x-turn-id" to turnId.toString()),
+    drop = true,
+)
+
 fun jsonReply(body: String, status: Int = 200, headers: Map<String, String> = emptyMap()) =
     Reply(status = status, headers = headers, body = body)
 
-/** Routes answered in order of registration; each is used for one request. */
+/** Routes answered in order of registration; each is used for one request (`always`: for every one). */
 class FakeApi {
     val requests = mutableListOf<Seen>()
-    private class Route(val method: String, val path: String, val withQuery: Boolean, val reply: Reply)
+    private class Route(val method: String, val path: String, val withQuery: Boolean, val reply: Reply, val always: Boolean)
     private val routes = mutableListOf<Route>()
 
     /** [path] with a query is matched with it exactly; without one, on the path alone (the widget's FakeApi). */
-    fun on(method: String, path: String, reply: Reply): FakeApi {
-        synchronized(this) { routes.add(Route(method, path, path.contains('?'), reply)) }
+    fun on(method: String, path: String, reply: Reply, always: Boolean = false): FakeApi {
+        synchronized(this) { routes.add(Route(method, path, path.contains('?'), reply, always)) }
         return this
     }
 
@@ -100,7 +110,7 @@ class FakeApi {
             val i = routes.indexOfFirst { r ->
                 r.method == request.method.value && (if (r.withQuery) r.path == full else r.path == path)
             }
-            if (i == -1) null else routes.removeAt(i)
+            if (i == -1) null else if (routes[i].always) routes[i] else routes.removeAt(i)
         } ?: error("Unexpected request in a test: ${request.method.value} $full")
         val reply = route.reply
         reply.gate?.await()
@@ -115,6 +125,11 @@ class FakeApi {
                 i = end
             }
             if (reply.hold) awaitCancellation()
+            if (reply.drop) {
+                // Closing with an error discards bytes not read yet: let the reader take what was delivered first.
+                kotlinx.coroutines.delay(100)
+                throw java.io.IOException("connection lost")
+            }
         }.channel
         val headers = buildMap {
             put(HttpHeaders.ContentType, listOf(reply.contentType))
@@ -167,8 +182,10 @@ fun makeChat(
     autoReloadDelays: List<Long> = emptyList(),
     locale: String? = null,
     selections: Boolean = false,
+    /** Empty: a lost reply is shown as cut off at once (the recorded contract, and tests of what follows a cut-off). */
+    recoverDelays: List<Long> = emptyList(),
 ): GhuriChat = GhuriChat.forTest(
-    config = GhuriChatConfig(apiUrl = "$API/", locale = locale, selections = selections),
+    config = GhuriChatConfig(apiUrl = "$API/", locale = locale, selections = selections, recoverDelays = recoverDelays),
     sessions = sessions,
     photos = photos,
     engine = api.engine,

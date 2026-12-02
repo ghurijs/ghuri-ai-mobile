@@ -131,7 +131,7 @@ class ChatTest {
     }
 
     @Test
-    fun `timeouts - connect 15 s, idle read 90 s, no total for the stream, 30 s for JSON`() = runBlocking {
+    fun `timeouts - connect 15 s, idle read 45 s (three missed keep-alives), no total for the stream, 30 s for JSON`() = runBlocking {
         val api = FakeApi()
             .on("POST", "/v1/chat", sseReply(fixture("read-answer.sse")))
             .on("GET", "/v1/conversations?limit=30&offset=0", jsonReply(fixture("conversations.json")))
@@ -140,10 +140,10 @@ class ChatTest {
         chat.listConversations()
         val (stream, plain) = api.requests.map { it.timeouts!! }
         assertEquals(15_000L, stream.connectTimeoutMillis)
-        assertEquals(90_000L, stream.socketTimeoutMillis)
+        assertEquals(45_000L, stream.socketTimeoutMillis)
         assertEquals(HttpTimeoutConfig.INFINITE_TIMEOUT_MS, stream.requestTimeoutMillis)
         assertEquals(30_000L, plain.requestTimeoutMillis)
-        assertEquals(90_000L, plain.socketTimeoutMillis)
+        assertEquals(45_000L, plain.socketTimeoutMillis)
         chat.close()
     }
 
