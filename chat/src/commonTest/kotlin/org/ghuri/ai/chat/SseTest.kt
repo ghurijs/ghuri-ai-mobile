@@ -28,6 +28,31 @@ class SseTest {
     }
 
     @Test
+    fun keepAliveCommentsAreSkippedWhereverTheyFall() {
+        // Ghuri AI sends `: keep-alive` after 15 s of silence: before, between and after events, in any line ending,
+        // split across reads. Never a chunk, and never the end of the stream.
+        val events = listOf("""{"type":"start"}""", """{"type":"text-delta","id":"1","delta":"ক"}""", """{"type":"finish"}""")
+        val plain = events.joinToString("") { "data: $it\n\n" } + "data: [DONE]\n\n"
+        for (nl in listOf("\n", "\r\n")) {
+            val keep = ": keep-alive$nl$nl"
+            val kept = keep + keep + events.joinToString("") { "data: $it$nl$nl$keep" } + "data: [DONE]$nl$nl$keep"
+            assertEquals(events.map { obj(it) }, parseSse(kept))
+            for (piece in 1..9) {
+                val parser = SseParser()
+                val out = kept.chunked(piece).flatMap { parser.push(it) } + parser.end()
+                assertEquals(parseSse(plain), out, "pieces of $piece characters")
+                assertTrue(parser.done)
+            }
+        }
+        // A stream of nothing but keep-alives (the model is thinking) gives no chunk and is not done.
+        val waiting = SseParser()
+        assertEquals(emptyList(), waiting.push(": keep-alive\n\n: keep-alive\n\n") + waiting.end())
+        assertFalse(waiting.done)
+        // A comment inside an event does not hide its data.
+        assertEquals(listOf(obj("""{"type":"a"}""")), parseSse(": keep-alive\ndata: {\"type\":\"a\"}\n\n"))
+    }
+
+    @Test
     fun doneEndsTheStreamAndChunksWithoutAStringTypeAreSkipped() {
         val parser = SseParser()
         val out = parser.push("data: {\"type\":1}\n\ndata: [1,2]\n\ndata:{\"type\":\"x\"}\n\ndata: [DONE]\n\n")

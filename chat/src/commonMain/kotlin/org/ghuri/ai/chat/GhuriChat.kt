@@ -5,6 +5,9 @@
 //
 // Where the widget's code is the answer, this copies it. The additions are the ones docs/mobile-client.md names:
 // appForeground() / appBackground(), the signed-out problem, the automatic reload after a cut-off, the timeouts.
+//
+// A reply whose connection was lost (a phone on 4G) is not an error yet: Ghuri AI goes on with the turn. recover()
+// reads the conversation's real state first, waits while the turn still runs there, and never sends anything again.
 package org.ghuri.ai.chat
 
 import io.ktor.client.HttpClient
@@ -59,6 +62,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
@@ -80,7 +84,33 @@ public data class GhuriChatConfig(
      * selections; without it, [GhuriChat.addSelection] does nothing.
      */
     val selections: Boolean = false,
-)
+    /**
+     * After a reply's connection was lost: the waits, in milliseconds, before each read of the conversation's real
+     * state from Ghuri AI (the web widget's `recoverDelays`). While Ghuri AI says the turn is still running, the chat
+     * waits and reads again; when the list runs out, the reply is shown as cut off. Empty: never read, show the reply
+     * as cut off at once.
+     */
+    val recoverDelays: List<Long> = DEFAULT_RECOVER_DELAYS_MS,
+) {
+    /** As before [recoverDelays] (0.2.0), for Swift, which has no default arguments. */
+    public constructor(
+        apiUrl: String,
+        locale: String?,
+        words: PlaceWords,
+        labels: ((Labels) -> Labels)?,
+        attachments: AttachmentOptions,
+        selections: Boolean,
+    ) : this(apiUrl, locale, words, labels, attachments, selections, DEFAULT_RECOVER_DELAYS_MS)
+}
+
+/**
+ * [GhuriChatConfig.recoverDelays] unless the app says otherwise: 1, 2, 3 s, then every 5 s; about two minutes in all,
+ * longer than Ghuri AI holds a conversation for a turn that died (90 s).
+ */
+public val DEFAULT_RECOVER_DELAYS_MS: List<Long> = listOf(1_000L, 2_000L, 3_000L) + List(23) { 5_000L }
+
+/** Reads that may fail in a row (the network is still away) before the reply is shown as cut off. */
+private const val RECOVER_FAILED_READS = 4
 
 /** A request that failed: [problem] says what to tell the user ([GhuriChat.listConversations]). */
 public class GhuriChatException(public val problem: Problem, cause: Throwable? = null) :
@@ -158,10 +188,14 @@ private const val SESSION_MARGIN_MS = 30_000L
 /** Shown on a change that had started before and whose result was lost (it is never run again). */
 private const val STARTED_TEXT = "This change had already started, and its result was not recorded. Check before trying again."
 
-/** Timeouts (docs/mobile-client.md, section 3): no total timeout on a stream; OkHttp's 10 s read default is not used. */
+/**
+ * Timeouts (docs/mobile-client.md, section 3): no total timeout on a stream; OkHttp's 10 s read default is not used.
+ * Ghuri AI sends a keep-alive comment after 15 s of silence, so 45 s without a byte is three missed ones: the
+ * connection is dead, and what happened is read from the conversation (recover()).
+ */
 internal object Timeouts {
     const val CONNECT_MS = 15_000L
-    const val IDLE_READ_MS = 90_000L
+    const val IDLE_READ_MS = 45_000L
     const val JSON_MS = 30_000L
 }
 
@@ -258,7 +292,23 @@ private data class ConversationData(
     val continuedFrom: String? = null,
     val continuedIn: String? = null,
     val handover: String? = null,
-)
+    // Since December 2026; an older Ghuri AI sends neither. Read by hand, so an unexpected shape never fails a load.
+    val turnInProgress: JsonElement? = null,
+    val lastTurn: JsonElement? = null,
+) {
+    /** A turn still runs there: a change it started reads as "started", which is not "result lost" yet. */
+    val running: Boolean get() = (turnInProgress as? JsonPrimitive)?.booleanOrNull == true
+
+    /** How the latest turn ended; null from a Ghuri AI that cannot say (or a conversation without a turn). */
+    val last: LastTurn?
+        get() = (lastTurn as? JsonObject)?.let { LastTurn((it["turnId"] as? JsonPrimitive)?.longOrNull, it["status"].str()) }
+}
+
+/** `running`, `ok`, `paused` or `error`. */
+private class LastTurn(val turnId: Long?, val status: String?)
+
+/** What a quiet reload did: shown, left alone because a turn still runs there, or not read. */
+private enum class Reloaded { Shown, Running, Failed }
 
 @Serializable
 private data class CallPreview(val toolCallId: String, val preview: ChangePreview? = null)
@@ -874,6 +924,7 @@ public class GhuriChat internal constructor(
         val outcome = turn(
             "/v1/conversations/${id.encodeURLPathPart()}/approvals",
             buildJsonObject { put("decisions", json.encodeToJsonElement(decisions)) },
+            decided = decisions.map { it.approvalId },
         )
         if (outcome != Outcome.NotSent) return@confined
         // The decisions never reached Ghuri AI (or it refused them): the changes are still waiting, as they were.
@@ -1052,7 +1103,15 @@ public class GhuriChat internal constructor(
             problem = null
         }
         try {
-            val data = fetchConversation(id)
+            var data = fetchConversation(id)
+            // A turn still runs there (a reply this phone lost, or another device): a change it started would read as
+            // "outcome unknown". Wait for it to end, as recover() does; shown as it is when the waits run out.
+            for (wait in opts.recoverDelays) {
+                if (!data.running || generation != this.generation) break
+                delay(wait)
+                if (generation != this.generation) break
+                data = fetchConversation(id)
+            }
             if (generation != this.generation) return@confined // replaced while it loaded
             showConversation(id, data)
         } catch (e: CancellationException) {
@@ -1070,7 +1129,11 @@ public class GhuriChat internal constructor(
     private suspend fun fetchConversation(id: String): ConversationData =
         json.decodeFromJsonElement(jsonRequest("/v1/conversations/${id.encodeURLPathPart()}"))
 
-    private fun showConversation(id: String, data: ConversationData) {
+    /**
+     * Show a conversation as Ghuri AI has it, replacing what is on the screen. [keepComposer]: it is only read again
+     * (after a lost reply), so photos being added to the next message stay.
+     */
+    private fun showConversation(id: String, data: ConversationData, keepComposer: Boolean = false) {
         // Saved messages carry no titles; the server keeps the ones this conversation's tools had.
         for ((name, title) in data.toolTitles) title.str()?.takeIf { it.isNotEmpty() }?.let { titles[name] = it }
         val pending = data.pendingApprovals
@@ -1091,7 +1154,9 @@ public class GhuriChat internal constructor(
             if (part != null && c.preview != null && part.preview == null) part.preview = c.preview
         }
         retryAction = null
-        dropPhotos()
+        val uploads = if (keepComposer) st.uploads else mutableListOf()
+        val paused = keepComposer && st.paused
+        if (!keepComposer) dropPhotos()
         // Photos only where the conversation was started with them (Ghuri AI pins it) and this client can upload;
         // selections only where its pinned profile takes them and this host can point.
         val waiting = st.selections
@@ -1101,6 +1166,8 @@ public class GhuriChat internal constructor(
         ).apply {
             // Selections waiting in the composer stay (the conversation's pinned profile decides whether they can go).
             selections = waiting
+            this.uploads = uploads
+            this.paused = paused
             conversationId = id
             this.messages = messages
             pendingApprovals = pending
@@ -1122,36 +1189,38 @@ public class GhuriChat internal constructor(
 
     /**
      * Reload the open conversation without showing "Loading…", and keep everything as it is when it fails (the
-     * automatic reload after a cut-off, and [appForeground]). Returns whether it reloaded.
+     * automatic reload after a cut-off, and [appForeground]). While a turn still runs on Ghuri AI nothing is shown
+     * either: a change it started would read as "outcome unknown".
      */
-    private suspend fun quietReload(): Boolean {
-        val id = st.conversationId ?: return false
-        if (busy() || st.continuing || st.uploads.isNotEmpty()) return false
+    private suspend fun quietReload(): Reloaded {
+        val id = st.conversationId ?: return Reloaded.Failed
+        if (busy() || st.continuing || st.uploads.isNotEmpty()) return Reloaded.Failed
         val generation = this.generation
         val data = try {
             fetchConversation(id)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            return false
+            return Reloaded.Failed
         }
-        if (generation != this.generation || st.conversationId != id || busy() || st.uploads.isNotEmpty()) return false
+        if (generation != this.generation || st.conversationId != id || busy() || st.uploads.isNotEmpty()) return Reloaded.Failed
+        if (data.running) return Reloaded.Running
         this.generation += 1
         showConversation(id, data)
-        return true
+        return Reloaded.Shown
     }
 
     /** After a cut-off: reload by itself until one works, so the user sees what finished. Never re-sends anything. */
-    private fun scheduleAutoReload() {
+    private fun scheduleAutoReload(delays: List<Long> = autoReloadDelays, cutOffOnly: Boolean = true) {
         autoReload?.cancel()
         val id = st.conversationId ?: return
         val generation = this.generation
         autoReload = scope.launch {
-            for (wait in autoReloadDelays) {
+            for (wait in delays) {
                 delay(wait)
                 if (generation != this@GhuriChat.generation || st.conversationId != id) return@launch
-                if (st.problem?.code != ProblemCode.CutOff) return@launch
-                if (quietReload()) return@launch
+                if (cutOffOnly && st.problem?.code != ProblemCode.CutOff) return@launch
+                if (quietReload() == Reloaded.Shown) return@launch
             }
         }
     }
@@ -1170,7 +1239,10 @@ public class GhuriChat internal constructor(
             policy = null
             scope.launch { loadCapabilities() }
         }
-        if (st.problem?.code == ProblemCode.CutOff || (away != null && away > AWAY_RELOAD_MS)) quietReload()
+        if (st.problem?.code == ProblemCode.CutOff || (away != null && away > AWAY_RELOAD_MS)) {
+            // A turn still runs there: read again until it ended, then show it.
+            if (quietReload() == Reloaded.Running) scheduleAutoReload(opts.recoverDelays, cutOffOnly = false)
+        }
     }
 
     /**
@@ -1213,7 +1285,7 @@ public class GhuriChat internal constructor(
      * Post a message or decisions and read the streamed reply into a new assistant message. Returns `NotSent` when the
      * request failed or was refused before a reply started (nothing happened on the server), else `Answered`.
      */
-    private suspend fun turn(path: String, body: JsonObject): Outcome {
+    private suspend fun turn(path: String, body: JsonObject, decided: List<String>? = null): Outcome {
         val generation = this.generation
         fun current() = generation == this.generation
         val assistant = MMessage(id("a"), Role.Assistant)
@@ -1226,12 +1298,14 @@ public class GhuriChat internal constructor(
         var finished = false
         var turnResult: TurnResult? = null
         var cut = false
+        var turnId: Long? = null
         val texts = mutableMapOf<String, MText>()
         try {
             controller.run {
                 request(path, HttpMethod.Post, body.toString(), stream = true) { res ->
                     if (!res.status.isSuccess()) throw httpError(res)
                     started = true
+                    turnId = res.headers["x-turn-id"]?.trim()?.toLongOrNull()?.takeIf { it != 0L }
                     if (!current()) return@request
                     changed { status = ChatStatus.Streaming }
                     try {
@@ -1285,6 +1359,15 @@ public class GhuriChat internal constructor(
                 changed { status = ChatStatus.Idle }
                 return Outcome.NotSent
             }
+            // Decisions whose request failed without any answer may still have reached Ghuri AI, which then runs them:
+            // read what happened before putting the cards back (a second send would be refused, never run twice).
+            if (decided != null && failure !is HttpError && failure !is SignedOutException) {
+                val recovered = recover(generation, null, decided)
+                if (recovered || !current()) {
+                    grace.end()
+                    return Outcome.Answered
+                }
+            }
             val problem = problemFor(failure)
             when (problem.code) {
                 ProblemCode.SelectionsRefused -> {
@@ -1327,7 +1410,7 @@ public class GhuriChat internal constructor(
                 }
                 else -> {}
             }
-            retryAction = { turn(path, body) }
+            retryAction = { turn(path, body, decided) }
             // Full: trying again would be refused again. Waiting changes can still be answered.
             if (problem.code == ProblemCode.ConversationFull) {
                 retryAction = null
@@ -1350,6 +1433,16 @@ public class GhuriChat internal constructor(
         } else {
             // Stopped by the user, or the connection dropped before the reply finished.
             val stopped = controller.aborted
+            // Dropped: Ghuri AI may still be running the turn, or have finished it. Its real state is read first; only
+            // if that cannot be had is the reply shown as cut off, with "check before trying again" on a confirmed
+            // change. Until then the steps stay as running and the chat as busy.
+            if (!stopped && (cut || !finished)) {
+                val recovered = recover(generation, turnId)
+                if (recovered || !current()) {
+                    grace.end()
+                    return Outcome.Answered
+                }
+            }
             settleUnfinished(stopped)
             if (!stopped && (cut || !finished) && st.problem == null) st.problem = Problem(ProblemCode.CutOff)
             changed { status = if (pendingApprovals.isNotEmpty()) ChatStatus.AwaitingApproval else ChatStatus.Idle }
@@ -1357,6 +1450,86 @@ public class GhuriChat internal constructor(
         }
         grace.end()
         return Outcome.Answered
+    }
+
+    /**
+     * A reply's connection was lost (or a decision's request never got its answer): read what really happened before
+     * saying anything. Ghuri AI goes on with a turn whose client went away, so the change may be running still, done or
+     * failed; a read while it runs would show it as "started, result lost", so the chat waits until Ghuri AI says no
+     * turn is in progress. Nothing is ever sent again. [stop] ends the wait. Returns whether the conversation is now
+     * shown as Ghuri AI has it (false: it could not be read, the waits ran out, or this Ghuri AI cannot say, and the
+     * caller shows the reply as cut off).
+     *
+     * [decided]: the approval ids of a decisions request that failed before any answer; false is returned at once when
+     * Ghuri AI still has them waiting untouched (the request never arrived), or when it cannot be reached.
+     */
+    private suspend fun recover(generation: Int, turnId: Long?, decided: List<String>? = null): Boolean {
+        val id = st.conversationId ?: return false
+        val delays = opts.recoverDelays
+        if (delays.isEmpty()) return false
+        val controller = Controller()
+        this.controller = controller
+        fun current() = generation == this.generation && !controller.aborted
+        // Steps without a result when the connection went: the app is told once their result is known.
+        val open = tools.values.filter { it.state == ToolState.Input || it.state == ToolState.Running }.map { it.toolCallId }
+        var failedReads = 0
+        try {
+            return controller.run {
+                for (wait in delays) {
+                    delay(wait)
+                    if (!current()) return@run false
+                    val data = try {
+                        fetchConversation(id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        if (!current()) return@run false
+                        failedReads += 1
+                        if (decided != null || failedReads >= RECOVER_FAILED_READS) return@run false
+                        continue
+                    }
+                    if (!current()) return@run false
+                    failedReads = 0
+                    // A Ghuri AI that cannot say whether a turn is running: a read now could show a running change as lost.
+                    val last = data.last ?: return@run false
+                    if (data.running) continue
+                    // The decisions never arrived: the changes wait as they were.
+                    if (decided != null && data.pendingApprovals.any { it.approvalId in decided && it.started != true }) {
+                        return@run false
+                    }
+                    // (The generation stays: a photo still uploading for the next message belongs to this conversation.)
+                    showConversation(id, data, keepComposer = true)
+                    // The turn itself failed on Ghuri AI: what it saved is shown, and the reply is still marked as cut off.
+                    if (last.status == "error" && (turnId == null || last.turnId == turnId) && st.problem == null) {
+                        changed { problem = Problem(ProblemCode.CutOff) }
+                    }
+                    for (toolCallId in open) {
+                        val part = tools[toolCallId] ?: continue
+                        if (part.state != ToolState.Done && part.state != ToolState.Error) continue
+                        emit(
+                            ChatEvent.ToolResult(
+                                toolCallId = part.toolCallId,
+                                toolName = part.toolName,
+                                title = part.title?.takeIf { it.isNotEmpty() },
+                                input = part.input,
+                                output = if (part.state == ToolState.Done) part.output else null,
+                                images = part.images?.takeIf { it.isNotEmpty() },
+                                error = if (part.state == ToolState.Done) null else part.errorText,
+                            ),
+                        )
+                    }
+                    if (st.pendingApprovals.isNotEmpty()) emit(ChatEvent.ApprovalPending(st.pendingApprovals))
+                    return@run true
+                }
+                false
+            }
+        } catch (e: CancellationException) {
+            // Stopped (stop(), a new conversation): anything else cancelling this coroutine goes on up.
+            if (!controller.aborted || !currentCoroutineContext().isActive) throw e
+            return false
+        } finally {
+            if (this.controller === controller) this.controller = null
+        }
     }
 
     /**
