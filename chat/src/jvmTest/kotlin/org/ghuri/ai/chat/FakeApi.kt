@@ -57,6 +57,8 @@ class Reply(
     val gate: CompletableDeferred<Unit>? = null,
     /** After the body, the connection fails (a phone that lost its network mid-reply). */
     val drop: Boolean = false,
+    /** With [hold]: a keep-alive comment every this many ms (a live connection while the model thinks). */
+    val heartbeat: Long? = null,
 )
 
 fun sseReply(text: String, piece: Int = 7, hold: Boolean = false) =
@@ -72,6 +74,18 @@ fun droppedReply(text: String, events: Int, turnId: Int = 2) = Reply(
 
 fun jsonReply(body: String, status: Int = 200, headers: Map<String, String> = emptyMap()) =
     Reply(status = status, headers = headers, body = body)
+
+/**
+ * The first [events] events of a stream, then the connection stays open and silent (a connection that died without
+ * the phone being told, or a turn that never ends), or sends only keep-alives every [heartbeat] ms.
+ */
+fun heldReply(text: String, events: Int, turnId: Int = 1, heartbeat: Long? = null) = Reply(
+    body = text.split("\n\n").filter { it.startsWith("data: ") }.take(events).joinToString("") { "$it\n\n" },
+    contentType = "text/event-stream",
+    headers = mapOf("x-turn-id" to turnId.toString()),
+    hold = true,
+    heartbeat = heartbeat,
+)
 
 /** Routes answered in order of registration; each is used for one request (`always`: for every one). */
 class FakeApi {
@@ -123,6 +137,13 @@ class FakeApi {
                 channel.writeFully(bytes, i, end)
                 channel.flush()
                 i = end
+            }
+            if (reply.hold && reply.heartbeat != null) {
+                while (true) {
+                    kotlinx.coroutines.delay(reply.heartbeat)
+                    channel.writeFully(": keep-alive\n\n".encodeToByteArray())
+                    channel.flush()
+                }
             }
             if (reply.hold) awaitCancellation()
             if (reply.drop) {
@@ -184,6 +205,9 @@ fun makeChat(
     selections: Boolean = false,
     /** Empty: a lost reply is shown as cut off at once (the recorded contract, and tests of what follows a cut-off). */
     recoverDelays: List<Long> = emptyList(),
+    replyLimitMs: Long = Timeouts.REPLY_MS,
+    foregroundSilenceMs: Long = Timeouts.FOREGROUND_SILENCE_MS,
+    endedGraceMs: Long = Timeouts.ENDED_GRACE_MS,
 ): GhuriChat = GhuriChat.forTest(
     config = GhuriChatConfig(apiUrl = "$API/", locale = locale, selections = selections, recoverDelays = recoverDelays),
     sessions = sessions,
@@ -192,6 +216,9 @@ fun makeChat(
     now = now,
     preparer = preparer,
     autoReloadDelays = autoReloadDelays,
+    replyLimitMs = replyLimitMs,
+    foregroundSilenceMs = foregroundSilenceMs,
+    endedGraceMs = endedGraceMs,
 )
 
 val testJson = Json { ignoreUnknownKeys = true }
