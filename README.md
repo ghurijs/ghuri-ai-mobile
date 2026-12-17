@@ -127,7 +127,13 @@ turn, so the chat does not show an error or "Outcome unknown" straight away:
 - `reload()`, `openConversation()` and `appForeground()` wait in the same way while a turn is still running.
 - Nothing is ever sent twice: recovery only reads.
 - Ghuri AI sends an SSE comment (`: keep-alive`) after 15 s of silence; the reader skips it. The idle read timeout is
-  45 s (three missed keep-alives), the connect timeout 15 s, and a stream has no total timeout.
+  45 s (three missed keep-alives) and the connect timeout 15 s.
+- A reply is read for 6 minutes at most, keep-alives or not (Ghuri AI stops a turn after 5). A stream still open then
+  is given up and recovered as above, so "Working…" never stays on screen.
+- `appForeground()` while a reply is being read checks the stream, however short the trip away: if Ghuri AI says the
+  reply's turn already ended, the stream gets 2 s to deliver its end; if not a byte (not even a keep-alive) arrives in
+  the 20 s after coming back, the connection died while the app was away. Either way it is given up and recovered as
+  above, instead of waiting for the 45 s idle timeout.
 
 No screen changes: both ready-made screens draw the state above as they draw any reply being written.
 

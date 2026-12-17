@@ -189,14 +189,29 @@ private const val SESSION_MARGIN_MS = 30_000L
 private const val STARTED_TEXT = "This change had already started, and its result was not recorded. Check before trying again."
 
 /**
- * Timeouts (docs/mobile-client.md, section 3): no total timeout on a stream; OkHttp's 10 s read default is not used.
- * Ghuri AI sends a keep-alive comment after 15 s of silence, so 45 s without a byte is three missed ones: the
- * connection is dead, and what happened is read from the conversation (recover()).
+ * Timeouts (docs/mobile-client.md, section 3): OkHttp's 10 s read default is not used. Ghuri AI sends a keep-alive
+ * comment after 15 s of silence, so 45 s without a byte is three missed ones: the connection is dead, and what happened
+ * is read from the conversation (recover()).
  */
 internal object Timeouts {
     const val CONNECT_MS = 15_000L
     const val IDLE_READ_MS = 45_000L
     const val JSON_MS = 30_000L
+
+    /**
+     * The longest a reply is read, keep-alives or not. Ghuri AI stops a turn after 5 minutes; a stream still open a
+     * minute after that is given up and the conversation is read instead (recover()), so "Working…" never stays.
+     */
+    const val REPLY_MS = 6 * 60_000L
+
+    /**
+     * Back on screen with a reply being read: a connection that sends nothing for this long (a keep-alive comes every
+     * 15 s) died while the app was away, and the conversation is read instead of waiting for [IDLE_READ_MS].
+     */
+    const val FOREGROUND_SILENCE_MS = 20_000L
+
+    /** Back on screen, Ghuri AI says the reply's turn already ended: the stream has this long to deliver its end. */
+    const val ENDED_GRACE_MS = 2_000L
 }
 
 /** After a cut-off: reload the conversation by itself after these delays, until one works (section 3). */
@@ -317,10 +332,20 @@ private data class CallPreview(val toolCallId: String, val preview: ChangePrevie
 private class Controller {
     var aborted = false
         private set
+
+    /** Given up by the chat itself (too long, or dead after the app came back): read as a lost connection. */
+    var dropped = false
+        private set
     private var job: Job? = null
 
     fun abort() {
         aborted = true
+        job?.cancel()
+    }
+
+    fun drop() {
+        if (aborted) return
+        dropped = true
         job?.cancel()
     }
 
@@ -333,6 +358,12 @@ private class Controller {
 }
 
 private enum class Outcome { Answered, NotSent }
+
+/** The reply being read: its turn and how many bytes arrived so far (keep-alive comments count: the line is alive). */
+private class LiveReply(val controller: Controller) {
+    var turnId: Long? = null
+    var bytes = 0L
+}
 
 private class FileEntry(val source: PhotoSource) {
     var job: Job? = null
@@ -358,6 +389,9 @@ public class GhuriChat internal constructor(
     private val preparer: ImagePreparer?,
     dispatcher: CoroutineDispatcher,
     private val autoReloadDelays: List<Long>,
+    private val replyLimitMs: Long = Timeouts.REPLY_MS,
+    private val foregroundSilenceMs: Long = Timeouts.FOREGROUND_SILENCE_MS,
+    private val endedGraceMs: Long = Timeouts.ENDED_GRACE_MS,
 ) {
     /** A chat; [photos] is optional: no uploader, no photo button. */
     public constructor(config: GhuriChatConfig, sessions: SessionProvider, photos: PhotoUploader? = null) :
@@ -430,6 +464,10 @@ public class GhuriChat internal constructor(
     private var capabilitiesWanted = false
     private var autoReload: Job? = null
     private var backgroundAt: Long? = null
+
+    /** The reply being read right now, if any. */
+    private var live: LiveReply? = null
+    private var liveCheck: Job? = null
     private val grace = BackgroundGrace()
 
     // --- state and events ----------------------------------------------------------------------------------------
@@ -1228,7 +1266,8 @@ public class GhuriChat internal constructor(
     /**
      * The app came back to the screen. If a reply was cut off, or the app was away more than a minute, the open
      * conversation is reloaded (waiting confirm cards, finished steps, a new `continuedIn`); what the app takes
-     * (photos, paused) is asked again.
+     * (photos, paused) is asked again. A reply still being read is checked (checkLiveReply()): its connection may have
+     * died while the app was away, however short the trip.
      */
     @Throws(Exception::class)
     public suspend fun appForeground(): Unit = confined {
@@ -1239,9 +1278,45 @@ public class GhuriChat internal constructor(
             policy = null
             scope.launch { loadCapabilities() }
         }
+        live?.let { checkLiveReply(it) }
         if (st.problem?.code == ProblemCode.CutOff || (away != null && away > AWAY_RELOAD_MS)) {
             // A turn still runs there: read again until it ended, then show it.
             if (quietReload() == Reloaded.Running) scheduleAutoReload(opts.recoverDelays, cutOffOnly = false)
+        }
+    }
+
+    /**
+     * Back on screen while a reply is read. A phone that slept or switched networks may have lost the connection
+     * without being told, and the chat would show "Working…" until the idle timeout (45 s). So: if Ghuri AI says the
+     * reply's turn already ended, the stream gets a moment to deliver its end and is then given up; otherwise, a stream
+     * that sends nothing (not even a keep-alive) for [foregroundSilenceMs] is given up. Given up means read as a lost
+     * connection: the conversation is read and shown as Ghuri AI has it (recover()). Nothing is sent again.
+     */
+    private fun checkLiveReply(reply: LiveReply) {
+        liveCheck?.cancel()
+        val bytesAtReturn = reply.bytes
+        liveCheck = scope.launch {
+            fun reading() = live === reply && !reply.controller.aborted && !reply.controller.dropped
+            val id = st.conversationId
+            val turnId = reply.turnId
+            if (id != null && turnId != null) {
+                val data = try {
+                    fetchConversation(id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                val last = data?.last
+                if (data != null && !data.running && last != null && last.turnId == turnId) {
+                    delay(endedGraceMs)
+                    if (reading()) reply.controller.drop()
+                    return@launch
+                }
+            }
+            // Not a byte since the app came back, not even a keep-alive: the connection is gone.
+            delay(foregroundSilenceMs)
+            if (reading() && reply.bytes == bytesAtReturn) reply.controller.drop()
         }
     }
 
@@ -1293,6 +1368,13 @@ public class GhuriChat internal constructor(
         changed { status = ChatStatus.Sending }
         val controller = Controller()
         this.controller = controller
+        val reply = LiveReply(controller)
+        live = reply
+        // However the reply goes on (keep-alives with no end), it is read for [replyLimitMs] at most.
+        val cap = scope.launch {
+            delay(replyLimitMs)
+            controller.drop()
+        }
         var started = false
         var failure: Throwable? = null
         var finished = false
@@ -1306,6 +1388,7 @@ public class GhuriChat internal constructor(
                     if (!res.status.isSuccess()) throw httpError(res)
                     started = true
                     turnId = res.headers["x-turn-id"]?.trim()?.toLongOrNull()?.takeIf { it != 0L }
+                    reply.turnId = turnId
                     if (!current()) return@request
                     changed { status = ChatStatus.Streaming }
                     try {
@@ -1329,6 +1412,7 @@ public class GhuriChat internal constructor(
                         while (going) {
                             val n = channel.readAvailable(buf, 0, buf.size)
                             if (n == -1) break
+                            reply.bytes += n
                             going = take(parser.push(decoder.decode(buf, n)))
                         }
                         if (going) going = take(parser.push(decoder.end()))
@@ -1341,10 +1425,18 @@ public class GhuriChat internal constructor(
                 }
             }
         } catch (e: CancellationException) {
-            // Stopped (stop(), a new conversation): anything else cancelling this coroutine goes on up.
-            if (!controller.aborted || !currentCoroutineContext().isActive) throw e
+            // Stopped (stop(), a new conversation), or given up by the chat (drop()): anything else cancelling this
+            // coroutine goes on up.
+            if (!(controller.aborted || controller.dropped) || !currentCoroutineContext().isActive) throw e
+            // Given up before any answer: like a request that failed on the network.
+            if (controller.dropped && !started) failure = ReplyGivenUp()
         } catch (e: Throwable) {
             failure = e
+        }
+        cap.cancel()
+        if (live === reply) {
+            live = null
+            liveCheck?.cancel()
         }
         if (this.controller === controller) this.controller = null
         // The selections of this message, if it was one: put back in the composer when nothing was sent.
@@ -1737,9 +1829,18 @@ public class GhuriChat internal constructor(
             preparer: ImagePreparer? = null,
             dispatcher: CoroutineDispatcher = Dispatchers.Default,
             autoReloadDelays: List<Long> = emptyList(),
-        ): GhuriChat = GhuriChat(config, sessions, photos, engine, now, preparer, dispatcher, autoReloadDelays)
+            replyLimitMs: Long = Timeouts.REPLY_MS,
+            foregroundSilenceMs: Long = Timeouts.FOREGROUND_SILENCE_MS,
+            endedGraceMs: Long = Timeouts.ENDED_GRACE_MS,
+        ): GhuriChat = GhuriChat(
+            config, sessions, photos, engine, now, preparer, dispatcher, autoReloadDelays,
+            replyLimitMs, foregroundSilenceMs, endedGraceMs,
+        )
     }
 }
+
+/** A reply the chat gave up on before it started (no answer within [Timeouts.REPLY_MS]). */
+private class ReplyGivenUp : Exception("No answer in time")
 
 /** The platform's HTTP engine: OkHttp on Android and the JVM, Darwin (NSURLSession) on iOS. */
 internal expect fun defaultEngine(): HttpClientEngine
