@@ -301,6 +301,42 @@ enum Fixtures {
         ),
         title: "Parts running low"
     )
+    // Model switching: design/model-switching-2-chat.png in ghuri-ai, frames 1 and 3.
+
+    /// The work moved to a stronger model; the steps after the line are the new model's.
+    static let switched = Frame(
+        name: "M1_switched",
+        state: GhuriChatState(status: .streaming, conversationId: "c-design", messages: [
+            user("u1", "Make my home page look more premium for Eid"),
+            GhuriMessage(id: "a1", role: .assistant, parts: [
+                tool("g1", "theme_code_guide", "Read the design guide", .done),
+                tool("w1", "theme_files_write", "Write the new home page", .running),
+            ], notices: [GhuriNotice(id: "n1", kind: .modelSwitch, at: 0, toolName: "theme_code_guide")]),
+        ]),
+        title: "Eid home page"
+    )
+    /// Just switched: the line is the last thing in the reply, in place of "Working…".
+    static let justSwitched = Frame(
+        name: "M2_just_switched",
+        state: GhuriChatState(status: .streaming, conversationId: "c-design", messages: [
+            user("u1", "Make my home page look more premium for Eid"),
+            GhuriMessage(id: "a1", role: .assistant, parts: [
+                text("a1-t", "Look", [.paragraph([.text("I'll give it a calmer, richer look.")])]),
+            ], notices: [GhuriNotice(id: "n1", kind: .modelSwitch, at: 1, toolName: "theme_files_write")]),
+        ]),
+        title: "Eid home page"
+    )
+    /// The month's limit: a plain note, and the work goes on.
+    static let limit = Frame(
+        name: "M3_limit",
+        state: GhuriChatState(status: .streaming, conversationId: "c-design", messages: [
+            user("u1", "Now change the header too"),
+            GhuriMessage(id: "a1", role: .assistant, parts: [
+                tool("w2", "theme_update_section", "Change the header", .running),
+            ], notices: [GhuriNotice(id: "n2", kind: .modelLimit, at: 0, resetsAt: "2027-01-01T00:00:00.000Z")]),
+        ]),
+        title: "Eid home page"
+    )
     static let throttled = Frame(
         name: "X_throttled",
         state: GhuriChatState(conversationId: "c-axio", messages: [user("u1", "Which parts are running low?")], problem: GhuriProblem(.throttled, retryAfter: 20)),
@@ -407,7 +443,7 @@ enum Fixtures {
         title: "Website changes"
     )
 
-    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput, selections, selectionsBlocked, selectionsRefused, confirmPage]
+    static let all: [Frame] = [empty, streaming, confirmOne, confirmMany, photos, busy, refused, full, signedOut, paused, offline, cutOff, throttled, allowed, continued, deepInput, selections, selectionsBlocked, selectionsRefused, confirmPage, switched, justSwitched, limit]
 
     static func frame(_ name: String) -> Frame? { all.first { $0.name == name } }
 

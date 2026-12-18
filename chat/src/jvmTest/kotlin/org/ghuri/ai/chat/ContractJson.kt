@@ -18,6 +18,7 @@
 //   TypeScript client keeps the server's objects as they are).
 // - `returned.results[].model` and `.attachments` (listConversations): not in types.ts's ConversationSummary either;
 //   the TypeScript client returns the raw JSON, the Kotlin one the declared fields.
+// - an empty `messages[].notices`: the recorded scenarios have no model switching, and the widget's state no such field.
 package org.ghuri.ai.chat
 
 import kotlinx.serialization.json.Json
@@ -39,7 +40,9 @@ object ContractJson {
     private val NULLABLE = listOf("conversationId", "problem", "lastTurn", "continuedFrom", "handover", "continuedIn")
 
     fun state(state: ChatState): JsonObject {
-        val o = json.encodeToJsonElement(state) as JsonObject
+        val all = json.encodeToJsonElement(state) as JsonObject
+        val messages = (all["messages"] as JsonArray).map { m -> JsonObject((m as JsonObject).filterNot { (k, v) -> k == "notices" && v == JsonArray(emptyList()) }) }
+        val o = JsonObject(all + ("messages" to JsonArray(messages)))
         return JsonObject(o + NULLABLE.filter { it !in o }.associateWith { JsonNull })
     }
 

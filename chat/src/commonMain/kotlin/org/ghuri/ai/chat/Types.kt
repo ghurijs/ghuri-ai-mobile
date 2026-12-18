@@ -274,8 +274,44 @@ public data class ComposerSelection(val id: String, val selection: PageSelection
 @SerialName("selections")
 public data class SelectionsPart(val id: String, val selections: List<PageSelection>) : MessagePart
 
+/** What a [ChatNotice] says. More may come: a screen draws nothing for one it does not know. */
 @Serializable
-public data class ChatMessage(val id: String, val role: Role, val parts: List<MessagePart>)
+public enum class ChatNoticeKind {
+    /** The rest of the turn is done by a stronger model ([Labels.modelSwitched]). Never names a model. */
+    @SerialName("model-switch") ModelSwitch,
+    /** This month's use of stronger models is at its limit; the work goes on without them ([Labels.modelLimit]). */
+    @SerialName("model-limit") ModelLimit,
+}
+
+/** A quiet line in a reply that is neither the assistant's words nor a step. At most one of each kind in a turn. */
+@Serializable
+public data class ChatNotice(
+    val id: String,
+    val kind: ChatNoticeKind,
+    /** Its place: how many of the message's [ChatMessage.parts] come before it. */
+    val at: Int,
+    /** [ChatNoticeKind.ModelSwitch]: the tool whose rule started it, and its human title. */
+    val toolName: String? = null,
+    val title: String? = null,
+    /** [ChatNoticeKind.ModelLimit]: when stronger models are back (ISO 8601). */
+    val resetsAt: String? = null,
+)
+
+/**
+ * A message. Calls that Ghuri AI held back for a stronger model are not among its [parts]: nothing ran and nothing
+ * went wrong, and the stronger model makes its own.
+ */
+@Serializable
+public data class ChatMessage(
+    val id: String,
+    val role: Role,
+    val parts: List<MessagePart>,
+    /** Lines to draw between the parts, in order. */
+    val notices: List<ChatNotice> = emptyList(),
+) {
+    /** As before 0.4.0, also for Swift and for code compiled against an older version. */
+    public constructor(id: String, role: Role, parts: List<MessagePart>) : this(id, role, parts, emptyList())
+}
 
 /** A change waiting for the user's decision (Ghuri AI's `pendingApprovals`). */
 @Serializable

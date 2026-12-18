@@ -137,6 +137,29 @@ turn, so the chat does not show an error or "Outcome unknown" straight away:
 
 No screen changes: both ready-made screens draw the state above as they draw any reply being written.
 
+## Model switching (0.4.0)
+
+Ghuri AI can move a conversation to a stronger model for chosen work (`docs/model-switching.md` in `ghurijs/ghuri-ai`).
+The chat shows it as the web widget does, and never names a model:
+
+- **The line** "Switched to design mode" stands where the calls held back for the stronger model were. Those calls never
+  ran, so they are not in `ChatMessage.parts`, and no failed step is shown. A real failure still is.
+- **The limit's note**, when the month's use of stronger models is spent: "This store has used its advanced help for
+  December. I can still help with simpler work. Full help is back on 1 January." (with your `PlaceWords`; both dates in
+  UTC, as the limit is counted).
+- Each at most once a turn. They are `ChatMessage.notices` (`ChatNotice`: its kind, and `at`, how many of the parts come
+  before it). Both ready-made screens draw them; a screen of your own that does not simply shows neither.
+- The words are `Labels.modelSwitched(toolName)` and `Labels.modelLimit(date, month)`. If your profile's rules are not
+  about design, change the first: `labels = { it.copy(modelSwitched = { "Using a stronger assistant" }) }`.
+- **A conversation opened again** shows the line where Ghuri AI marks the held calls (`modelSwitches` in
+  `GET /v1/conversations/<id>`). A Ghuri AI without that mark cannot tell them from failures, so they show as failed
+  steps, except in the chat that saw the switch itself, which remembers it until sign-out or until the app is closed.
+- `ChatEvent.ToolResult` may still report a held call's error: its result arrives before the switch is announced.
+- With a Ghuri AI that sends none of this, or a switch this version does not know, nothing changes.
+
+On iOS, copy `GhuriChatAdapter.swift` again: with an older copy the held steps are hidden but no line or note is shown. Swift code that
+builds or copies the Kotlin `Labels` itself (`doCopy`) must give the two new labels.
+
 ## Pointing at the app's page (0.2.0)
 
 An app that shows a page beside the chat (the merchant app's store preview) can let the user tap an element of it and

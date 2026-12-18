@@ -133,6 +133,10 @@ public data class Labels(
     val problems: Map<ProblemCode, ProblemLabel>,
     val noConversations: String,
     val loading: String,
+    /** A stronger model (never named) took over for the work of `toolName`. Another product's rules need other words. */
+    val modelSwitched: (toolName: String) -> String = { "Switched to design mode" },
+    /** The month's use of stronger models is spent: `month` is the one used up, `date` when it is back ("1 January"). */
+    val modelLimit: (date: String, month: String) -> String = enLimit(DEFAULT_WORDS.getValue("en")),
 ) {
     /** The wording of a problem. */
     public fun problem(code: ProblemCode): ProblemLabel = problems.getValue(code)
@@ -183,6 +187,15 @@ private fun bnPlace(w: Words): Map<ProblemCode, ProblemLabel> = mapOf(
         "কিছুই পাঠানো হয়নি। ছবি ছাড়া মেসেজ পাঠান, বা ${bnIn(w.screen)} ছবি আপলোড করুন।",
     ),
 )
+
+/** The month's limit for stronger models, which also names the place. */
+private fun enLimit(w: Words): (String, String) -> String = { date, month ->
+    "This ${w.place} has used its advanced help for $month. I can still help with simpler work. Full help is back on $date."
+}
+
+private fun bnLimit(w: Words): (String, String) -> String = { date, month ->
+    "এই ${bnOf(w.place)} $month মাসের উন্নত সহায়তা শেষ হয়েছে। সহজ কাজগুলো আমি এখনো করতে পারব। পুরো সহায়তা আবার পাওয়া যাবে $date থেকে।"
+}
 
 /** Ends in a vowel (a vowel sign or an independent vowel): takes "র" and "তে" rather than "ের" and "ে". */
 private val BN_VOWEL_END = Regex("[অ-ঔা-ৌৗ]$")
@@ -474,6 +487,8 @@ private val BN: Labels = EN.copy(
     ),
     noConversations = "এখনো কোনো কথোপকথন নেই।",
     loading = "লোড হচ্ছে…",
+    modelSwitched = { "ডিজাইন মোড চালু হয়েছে" },
+    modelLimit = bnLimit(DEFAULT_WORDS.getValue("bn")),
 )
 
 /** The language of a locale: Bangla for `bn…`, else English. */
@@ -495,6 +510,9 @@ public fun labelsFor(
         place = words.place?.of(lang)?.takeIf { it.isNotEmpty() } ?: defaults.place,
         screen = words.screen?.of(lang)?.takeIf { it.isNotEmpty() } ?: defaults.screen,
     )
-    val withWords = base.copy(problems = base.problems + (if (lang == "bn") bnPlace(w) else enPlace(w)))
+    val withWords = base.copy(
+        problems = base.problems + (if (lang == "bn") bnPlace(w) else enPlace(w)),
+        modelLimit = if (lang == "bn") bnLimit(w) else enLimit(w),
+    )
     return overrides?.invoke(withWords) ?: withWords
 }

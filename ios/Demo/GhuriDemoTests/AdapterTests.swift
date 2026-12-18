@@ -85,6 +85,23 @@ final class AdapterTests: XCTestCase {
         XCTAssertEqual(s.handover?.lines.map(\.text), ["Summary, written by the assistant at the end of that conversation:", "- One"])
     }
 
+    func testNoticesAndTheirWordsComeFromTheCore() {
+        let message = ChatMessage(id: "a1", role: Role.assistant, parts: [TextPart(id: "t", text: "Hi")], notices: [
+            ChatNotice(id: "n1", kind: ChatNoticeKind.modelswitch, at: 1, toolName: "theme_files_write", title: "Edit design files", resetsAt: nil),
+            ChatNotice(id: "n2", kind: ChatNoticeKind.modellimit, at: 1, toolName: nil, title: nil, resetsAt: "2027-01-01T00:00:00.000Z"),
+        ])
+        XCTAssertEqual(message.notices.compactMap(GhuriStateConverter.notice), [
+            GhuriNotice(id: "n1", kind: .modelSwitch, at: 1, toolName: "theme_files_write", title: "Edit design files"),
+            GhuriNotice(id: "n2", kind: .modelLimit, at: 1, resetsAt: "2027-01-01T00:00:00.000Z"),
+        ])
+        XCTAssertEqual(ChatNoticeKind.entries.count, 2, "a new kind needs its words and its drawing")
+        let en = GhuriChatAdapter.labels(locale: "en")
+        XCTAssertEqual(en.modelSwitched("x"), "Switched to design mode")
+        XCTAssertEqual(en.modelLimit("1 January", "December"), "This store has used its advanced help for December. I can still help with simpler work. Full help is back on 1 January.")
+        XCTAssertTrue(GhuriChatAdapter.labels(locale: "en", words: GoGarageKt.GoGarageWords).modelLimit("", "").hasPrefix("This garage has"))
+        XCTAssertEqual(GhuriChatAdapter.labels(locale: "bn").modelSwitched("x"), "ডিজাইন মোড চালু হয়েছে")
+    }
+
     /// Input nested deeper than the Swift reader goes is still on the card, as the core's own text.
     func testInputTooDeepToReadIsKeptAsItsText() throws {
         let deep = "{\"a\":" + String(repeating: "[", count: 300) + "1" + String(repeating: "]", count: 300) + "}"

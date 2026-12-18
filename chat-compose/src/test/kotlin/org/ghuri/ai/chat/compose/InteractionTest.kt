@@ -16,6 +16,12 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -39,11 +45,13 @@ import org.ghuri.ai.chat.labelsFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.util.Locale
 import java.util.TimeZone
 
 @RunWith(AndroidJUnit4::class)
@@ -53,10 +61,15 @@ class InteractionTest {
     private val en = labelsFor("en", GarageWords)
     private val bn = labelsFor("bn", GarageWords)
 
+    private val deviceLocale = Locale.getDefault()
+
     @Before
     fun dhaka() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Dhaka"))
     }
+
+    @After
+    fun deviceLocaleBack() = Locale.setDefault(deviceLocale)
 
     private fun show(frame: Frame, bangla: Boolean = false): FakeActions {
         val actions = FakeActions()
@@ -406,5 +419,53 @@ class InteractionTest {
         assertFalse(second.active)
         a.close()
         b.close()
+    }
+
+    // Model switching. A node of the merged tree is what TalkBack stops at: each line is one, read once.
+
+    @Test
+    fun theSwitchLineIsReadOnceAndStandsInForWorking() {
+        show(Fixtures.justSwitched)
+        rule.onAllNodesWithText(en.modelSwitched(""), substring = true).assertCountEquals(1)
+        rule.onNodeWithText(en.modelSwitched("")).assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        rule.onNodeWithContentDescription(en.running).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSwitchLineStaysAboveTheStepsThatFollowIt() {
+        show(Fixtures.switched, bangla = true)
+        rule.onAllNodesWithText(bn.modelSwitched("")).assertCountEquals(1)
+        val line = rule.onNodeWithText(bn.modelSwitched("")).getUnclippedBoundsInRoot()
+        val step = rule.onNodeWithText("Read the design guide").getUnclippedBoundsInRoot()
+        assertTrue(line.bottom <= step.top)
+    }
+
+    @Test
+    fun theLimitNoteSaysTheDayInTheChatsLanguage() {
+        Locale.setDefault(Locale.US)
+        show(Fixtures.limit)
+        rule.onAllNodesWithText(en.modelLimit("January 1", "December")).assertCountEquals(1)
+    }
+
+    @Test
+    fun theLimitNoteInBangla() {
+        Locale.setDefault(Locale.US)
+        show(Fixtures.limit, bangla = true)
+        val (date, month) = limitDates(1_798_761_600_000L, bangla = true)
+        rule.onAllNodesWithText(bn.modelLimit(date, month)).assertCountEquals(1)
+    }
+
+    @Test
+    fun theLimitsDatesFollowTheDevicesRegionAndStayInUtc() {
+        val reset = 1_798_761_600_000L // 2027-01-01T00:00:00Z
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
+        assertEquals("1 January" to "December", limitDates(reset, bangla = false, device = Locale.UK))
+        assertEquals("January 1" to "December", limitDates(reset, bangla = false, device = Locale.US))
+        assertEquals("1 January" to "December", limitDates(reset, bangla = false, device = Locale.FRANCE))
+        assertEquals("December", limitDates(reset, bangla = false, device = Locale("en", "SA")).second)
+        assertTrue(limitDates(reset, bangla = true, device = Locale.forLanguageTag("bn-BD-u-nu-latn")).first.startsWith("১ "))
+        val (date, month) = limitDates(reset, bangla = true, device = Locale.US)
+        assertTrue(date, date.startsWith("১ জানু"))
+        assertEquals("ডিসেম্বর", month)
     }
 }

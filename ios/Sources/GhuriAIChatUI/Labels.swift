@@ -171,6 +171,10 @@ public struct GhuriLabels {
     public var selectionsNeedWords: String
     /// Above the chips in a conversation that cannot take them.
     public var selectionsNotHere: String
+    /// A stronger model (never named) took over for the work of `toolName`. Another product's rules need other words.
+    public var modelSwitched: (_ toolName: String) -> String
+    /// The month's use of stronger models is spent: `month` is the one used up, `date` when it is back ("1 January").
+    public var modelLimit: (_ date: String, _ month: String) -> String
 
     public init(
         language: String, picture: String, showPicture: @escaping (Int, Int) -> String, attachPhoto: String,
@@ -189,7 +193,11 @@ public struct GhuriLabels {
         removeSelection: String = "Remove",
         selectionsNote: @escaping (Int) -> String = { "Up to \($0). Pointing at another replaces the oldest." },
         selectionsNeedWords: String = "Say what to change.",
-        selectionsNotHere: String = "This conversation can't take these. Start a new conversation to send them."
+        selectionsNotHere: String = "This conversation can't take these. Start a new conversation to send them.",
+        modelSwitched: @escaping (String) -> String = { _ in "Switched to design mode" },
+        modelLimit: @escaping (String, String) -> String = { date, month in
+            "This store has used its advanced help for \(month). I can still help with simpler work. Full help is back on \(date)."
+        }
     ) {
         self.language = language
         self.picture = picture
@@ -250,6 +258,8 @@ public struct GhuriLabels {
         self.selectionsNote = selectionsNote
         self.selectionsNeedWords = selectionsNeedWords
         self.selectionsNotHere = selectionsNotHere
+        self.modelSwitched = modelSwitched
+        self.modelLimit = modelLimit
     }
 
     /// A problem's wording (a code the labels lack falls back to "Something went wrong").

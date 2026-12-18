@@ -363,7 +363,7 @@ private fun Conversation(state: ChatState, labels: Labels, actions: GhuriChatAct
         snapshotFlow { listState.isScrollInProgress }.collect { moving -> if (!moving) follow = !listState.canScrollForward }
     }
     val last = state.messages.lastOrNull()
-    val lastLength = last?.parts?.sumOf { (it as? TextPart)?.text?.length ?: 1 } ?: 0
+    val lastLength = last?.parts?.sumOf { (it as? TextPart)?.text?.length ?: 1 }?.plus(last.notices.size) ?: 0
     val userCount = state.messages.count { it.role == Role.User }
     LaunchedEffect(userCount) { follow = true }
     val tick = listOf(state.messages.size, lastLength, state.pendingApprovals.size, state.problem?.code, state.full, state.continuing)

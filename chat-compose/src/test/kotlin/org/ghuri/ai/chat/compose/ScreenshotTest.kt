@@ -103,6 +103,12 @@ class ScreenshotTest {
         rule.onNodeWithContentDescription(labelsFor(if (v.bn) "bn" else "en").history).performClick()
     }
 
+    @Test fun m1Switched() = capture(Fixtures.switched)
+
+    @Test fun m2JustSwitched() = capture(Fixtures.justSwitched)
+
+    @Test fun m3Limit() = capture(Fixtures.limit)
+
     @Test fun signedOut() = capture(Fixtures.signedOut)
 
     @Test fun paused() = capture(Fixtures.paused)

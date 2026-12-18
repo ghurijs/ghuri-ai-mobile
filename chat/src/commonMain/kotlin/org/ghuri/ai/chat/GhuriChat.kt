@@ -239,6 +239,13 @@ private fun sessionUsable(s: SessionInfo, now: Long): Boolean {
     return expires - SESSION_MARGIN_MS > now
 }
 
+private fun isDate(iso: String): Boolean = try {
+    Instant.parse(iso)
+    true
+} catch (_: Exception) {
+    false
+}
+
 private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
 /** What the app's active profile allows for photos (Ghuri AI's `GET /v1/capabilities`). */
@@ -295,6 +302,8 @@ internal fun cleanSelection(sel: PageSelection): PageSelection? {
 @Serializable
 private data class ConversationData(
     val messages: List<JsonElement> = emptyList(),
+    /** The switches that held calls back, each as the data of its `data-model-switch` part (a newer Ghuri AI). */
+    val modelSwitches: JsonElement? = null,
     val pendingApprovals: List<PendingApproval> = emptyList(),
     val toolTitles: Map<String, JsonElement> = emptyMap(),
     val attachments: Boolean? = null,
@@ -357,6 +366,8 @@ private class Controller {
     }
 }
 
+private val UNFINISHED = setOf(ToolState.Input, ToolState.Running, ToolState.AwaitingApproval)
+
 private enum class Outcome { Answered, NotSent }
 
 /** The reply being read: its turn and how many bytes arrived so far (keep-alive comments count: the line is alive). */
@@ -364,6 +375,18 @@ private class LiveReply(val controller: Controller) {
     var turnId: Long? = null
     var bytes = 0L
 }
+
+/** A notice and where it was, to show it again when its conversation is read again. */
+private class SeenNotice(
+    val notice: MNotice,
+    val conversationId: String?,
+    /** The step beside it (toolCallId), and whether the notice is above that step or below it; null: no step yet. */
+    val step: String?,
+    val above: Boolean,
+    /** The user's message it answered: which one, and its words. */
+    val question: Int,
+    val questionText: String,
+)
 
 private class FileEntry(val source: PhotoSource) {
     var job: Job? = null
@@ -442,6 +465,10 @@ public class GhuriChat internal constructor(
 
     /** Tool name → title, learnt from the stream (saved messages do not carry titles). */
     private val titles = mutableMapOf<String, String>()
+
+    /** Calls Ghuri AI held back for a stronger model (toolCallId), and the notices shown: only the stream has them. */
+    private val heldCalls = mutableSetOf<String>()
+    private val noticesSeen = mutableListOf<SeenNotice>()
     private var retryAction: (suspend () -> Unit)? = null
 
     /**
@@ -1179,6 +1206,7 @@ public class GhuriChat internal constructor(
         val messages = messagesFromHistory(data.messages, pending, titles)
         tools = LinkedHashMap()
         for (m in messages) for (p in m.parts) if (p is MTool) tools[p.toolCallId] = p
+        restoreNotices(id, messages, data.modelSwitches)
         keepPreviews(pending)
         // Steps that ran without a card, on an allowance: marked, with what they changed.
         for (c in data.allowedCalls) {
@@ -1338,6 +1366,8 @@ public class GhuriChat internal constructor(
         this.session = null
         // Ending never starts anything: no capabilities request, so no new session for a chat that is going away.
         capabilitiesWanted = false
+        heldCalls.clear()
+        noticesSeen.clear()
         reset(keepSelections = false)
         grace.end()
         if (session != null) sessions.end(session.sessionId)
@@ -1597,6 +1627,7 @@ public class GhuriChat internal constructor(
                     }
                     for (toolCallId in open) {
                         val part = tools[toolCallId] ?: continue
+                        if (part.hidden) continue
                         if (part.state != ToolState.Done && part.state != ToolState.Error) continue
                         emit(
                             ChatEvent.ToolResult(
@@ -1765,6 +1796,7 @@ public class GhuriChat internal constructor(
                     part.state = ToolState.Error
                     part.errorText = jsString(c["errorText"])
                 }
+                if (part.hidden) return
                 emit(
                     ChatEvent.ToolResult(
                         toolCallId = part.toolCallId,
@@ -1792,6 +1824,15 @@ public class GhuriChat internal constructor(
                     }
                 }
             }
+            "data-model-switch" -> showSwitch(assistant, c["data"])
+            "data-model-limit" -> {
+                val resetsAt = (c["data"] as? JsonObject)?.get("resetsAt").str() ?: return
+                if (!isDate(resetsAt)) return
+                // Above the steps still under way: the note is about the work that goes on.
+                var at = assistant.parts.size
+                while ((assistant.parts.getOrNull(at - 1) as? MTool)?.state in UNFINISHED) at -= 1
+                addNotice(MNotice(id("n"), ChatNoticeKind.ModelLimit, resetsAt = resetsAt), assistant, at)
+            }
             // Never the stream's text (a server may pass a provider's error through): the turn that follows says why.
             "error" -> st.problem = Problem(ProblemCode.Failed)
             // start-step, finish-step, text-end, tool-input-delta, finish, data-turn, unknown types
@@ -1799,9 +1840,82 @@ public class GhuriChat internal constructor(
         }
     }
 
+    /**
+     * The rest of [reply] is a stronger model's ([data] of `data-model-switch`, or one of a saved conversation's
+     * `modelSwitches`): the calls held back for it are not shown, and one line stands where the first of them was.
+     * Anything but `to: "stronger"` is ignored whole, as any unknown part is.
+     */
+    private fun showSwitch(reply: MMessage, data: JsonElement?, saved: Boolean = false) {
+        val d = data as? JsonObject ?: return
+        if (d["to"].str() != "stronger") return
+        hold((d["notRun"] as? JsonArray)?.mapNotNull { it.str() } ?: emptyList())
+        val first = reply.parts.indexOfFirst { it is MTool && it.hidden }
+        val title = d["title"].str()?.takeIf { it.isNotEmpty() }
+        val notice = MNotice(id("n"), ChatNoticeKind.ModelSwitch, toolName = d["toolName"].str(), title = title)
+        addNotice(notice, reply, if (first < 0) reply.parts.size else first, seen = !saved)
+    }
+
+    private fun hold(toolCallIds: List<String>) {
+        heldCalls.addAll(toolCallIds)
+        for (toolCallId in toolCallIds) tools[toolCallId]?.held = true
+    }
+
+    /** Put [notice] at [at] in the reply, unless it already has one of its kind. */
+    private fun addNotice(notice: MNotice, reply: MMessage, at: Int, seen: Boolean = true) {
+        if (reply.parts.any { it is MNotice && it.kind == notice.kind }) return
+        reply.parts.add(at, notice)
+        // Only the stream says all of this: remember it for when the conversation is read again.
+        if (!seen) return
+        val asked = st.messages.indexOfLast { it.role == Role.User }
+        val next = reply.parts.getOrNull(at + 1) as? MTool
+        val before = st.messages.drop(asked + 1).filter { it !== reply }.flatMap { it.parts } + reply.parts.take(at)
+        noticesSeen.add(
+            SeenNotice(
+                notice, st.conversationId,
+                step = (next ?: before.lastOrNull { it is MTool } as MTool?)?.toolCallId,
+                above = next != null,
+                question = st.messages.count { it.role == Role.User },
+                questionText = st.messages.getOrNull(asked)?.text() ?: "",
+            ),
+        )
+    }
+
+    /**
+     * The held calls and notices of a conversation read again ([messages]). [switches] is Ghuri AI's mark for held
+     * calls (`modelSwitches` in `GET /v1/conversations/<id>`); a server without it shows them as failed steps. What
+     * this chat saw in the stream is put back too: the mark leaves out limits, and switches that held nothing.
+     */
+    private fun restoreNotices(conversationId: String, messages: List<MMessage>, switches: JsonElement?) {
+        fun MMessage.has(step: String?) = parts.any { it is MTool && it.toolCallId == step }
+        hold(tools.keys.filter { it in heldCalls })
+        for (seen in noticesSeen.filter { it.conversationId == conversationId }) {
+            val message: MMessage
+            var at = 0
+            if (seen.step != null) {
+                message = messages.find { it.has(seen.step) } ?: continue
+                at = message.parts.indexOfFirst { it is MTool && it.toolCallId == seen.step }
+                if (!seen.above) {
+                    at += 1
+                    while (message.parts.getOrNull(at) is MNotice) at += 1
+                }
+            } else {
+                // No step near it: the start of the reply to the same message of the user.
+                val question = messages.filter { it.role == Role.User }.getOrNull(seen.question - 1)
+                    ?.takeIf { it.text() == seen.questionText } ?: continue
+                message = messages.getOrNull(messages.indexOf(question) + 1)?.takeIf { it.role == Role.Assistant } ?: continue
+            }
+            if (message.parts.none { it is MNotice && it.kind == seen.notice.kind }) message.parts.add(at, seen.notice)
+        }
+        for (s in switches as? JsonArray ?: return) {
+            val held = ((s as? JsonObject)?.get("notRun") as? JsonArray)?.mapNotNull { it.str() } ?: continue
+            messages.find { m -> held.any { m.has(it) } }?.let { showSwitch(it, s, saved = true) }
+        }
+    }
+
     private fun toolPart(c: StreamChunk, assistant: MMessage): MTool {
         val id = jsString(c["toolCallId"])
         val part = tools[id] ?: MTool(id, jsString(c["toolName"]), ToolState.Input).also {
+            it.held = id in heldCalls
             tools[id] = it
             assistant.parts.add(it)
         }

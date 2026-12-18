@@ -221,4 +221,18 @@ final class InteractionTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(b.frame.height, 44, label)
         }
     }
+
+    /// VoiceOver stops at each line once, and the switch line stands in for "Working…".
+    func testModelSwitchLinesAreReadOnce() {
+        let app = launch("M2_just_switched")
+        let line = NSPredicate(format: "label CONTAINS 'Switched to design mode'")
+        XCTAssertTrue(app.staticTexts["Switched to design mode"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.descendants(matching: .any).matching(line).count, 1)
+        XCTAssertFalse(app.descendants(matching: .any)["Working…"].exists)
+
+        let limited = launch("M3_limit")
+        let note = NSPredicate(format: "label BEGINSWITH 'This garage has used its advanced help for December.'")
+        XCTAssertTrue(limited.staticTexts.matching(note).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(limited.descendants(matching: .any).matching(note).count, 1)
+    }
 }

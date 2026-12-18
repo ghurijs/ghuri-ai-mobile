@@ -64,7 +64,7 @@ import kotlin.time.Instant
 internal val LocalNow = staticCompositionLocalOf<() -> Long> { { System.currentTimeMillis() } }
 
 @OptIn(ExperimentalTime::class)
-private fun millisOf(iso: String): Long? = try {
+internal fun millisOf(iso: String): Long? = try {
     Instant.parse(iso).toEpochMilliseconds()
 } catch (_: Exception) {
     null

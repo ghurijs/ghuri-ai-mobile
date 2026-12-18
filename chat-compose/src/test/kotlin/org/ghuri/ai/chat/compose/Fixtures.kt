@@ -20,6 +20,8 @@ import org.ghuri.ai.chat.AttachmentLimits
 import org.ghuri.ai.chat.AttachmentsPart
 import org.ghuri.ai.chat.ChangePreview
 import org.ghuri.ai.chat.ChatMessage
+import org.ghuri.ai.chat.ChatNotice
+import org.ghuri.ai.chat.ChatNoticeKind
 import org.ghuri.ai.chat.ChatState
 import org.ghuri.ai.chat.ChatStatus
 import org.ghuri.ai.chat.ComposerSelection
@@ -385,6 +387,62 @@ object Fixtures {
                 "- Reminders sent to 24 customers due this month.\n- 12 cars still need a reminder.\n</handover>",
         ),
         title = "Monthly service check",
+    )
+
+    // Model switching: design/model-switching-2-chat.png in ghuri-ai, frames 1 and 3.
+    private val switchLine = ChatNotice("n1", ChatNoticeKind.ModelSwitch, at = 0, toolName = "theme_code_guide")
+
+    /** The work moved to a stronger model; the steps after it are the new model's. */
+    val switched = Frame(
+        "M1_switched",
+        ChatState(
+            status = ChatStatus.Streaming,
+            conversationId = "c-design",
+            messages = listOf(
+                user("u1", "Make my home page look more premium for Eid"),
+                ChatMessage(
+                    "a1",
+                    Role.Assistant,
+                    listOf(
+                        tool("g1", "theme_code_guide", "Read the design guide", ToolState.Done),
+                        tool("w1", "theme_files_write", "Write the new home page", ToolState.Running),
+                    ),
+                    notices = listOf(switchLine),
+                ),
+            ),
+        ),
+        title = "Eid home page",
+    )
+
+    /** Just switched: the line is the last thing in the reply, in place of "Working…". */
+    val justSwitched = Frame(
+        "M2_just_switched",
+        switched.state.copy(
+            messages = listOf(
+                switched.state.messages.first(),
+                ChatMessage("a1", Role.Assistant, listOf(TextPart("a1-t", "I'll give it a calmer, richer look.")), listOf(switchLine.copy(at = 1))),
+            ),
+        ),
+        title = "Eid home page",
+    )
+
+    /** The month's limit: a plain note, and the work goes on. */
+    val limit = Frame(
+        "M3_limit",
+        ChatState(
+            status = ChatStatus.Streaming,
+            conversationId = "c-design",
+            messages = listOf(
+                user("u1", "Now change the header too"),
+                ChatMessage(
+                    "a1",
+                    Role.Assistant,
+                    listOf(tool("w2", "theme_update_section", "Change the header", ToolState.Running)),
+                    notices = listOf(ChatNotice("n2", ChatNoticeKind.ModelLimit, at = 0, resetsAt = "2027-01-01T00:00:00.000Z")),
+                ),
+            ),
+        ),
+        title = "Eid home page",
     )
 
     /** Every frame, in the mockups' order. */
