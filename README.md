@@ -157,7 +157,8 @@ The chat shows it as the web widget does, and never names a model:
 - `ChatEvent.ToolResult` may still report a held call's error: its result arrives before the switch is announced.
 - With a Ghuri AI that sends none of this, or a switch this version does not know, nothing changes.
 
-On iOS, copy `GhuriChatAdapter.swift` again: with an older copy the held steps are hidden but no line or note is shown.
+On iOS, copy `GhuriChatAdapter.swift` again: with an older copy the held steps are hidden but no line or note is shown. Swift code that
+builds or copies the Kotlin `Labels` itself (`doCopy`) must give the two new labels.
 
 ## Pointing at the app's page (0.2.0)
 

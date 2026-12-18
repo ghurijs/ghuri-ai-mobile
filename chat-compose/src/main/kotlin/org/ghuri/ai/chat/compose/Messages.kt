@@ -372,6 +372,8 @@ internal fun limitDates(resetsAt: Long, bangla: Boolean, device: Locale = Locale
     fun words(millis: Long, parts: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, parts), locale)
         .apply { timeZone = TimeZone.getTimeZone("UTC") }
         .format(Date(millis))
+        // Bangla digits, as in every label, also where the device's Bangla writes Latin ones.
+        .map { if (bangla && it in '0'..'9') '০' + (it - '0') else it }.joinToString("")
     return words(resetsAt, "dMMMM") to words(resetsAt - 1, "MMMM")
 }
 

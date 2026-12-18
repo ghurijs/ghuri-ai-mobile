@@ -462,6 +462,8 @@ class InteractionTest {
         assertEquals("1 January" to "December", limitDates(reset, bangla = false, device = Locale.UK))
         assertEquals("January 1" to "December", limitDates(reset, bangla = false, device = Locale.US))
         assertEquals("1 January" to "December", limitDates(reset, bangla = false, device = Locale.FRANCE))
+        assertEquals("December", limitDates(reset, bangla = false, device = Locale("en", "SA")).second)
+        assertTrue(limitDates(reset, bangla = true, device = Locale.forLanguageTag("bn-BD-u-nu-latn")).first.startsWith("১ "))
         val (date, month) = limitDates(reset, bangla = true, device = Locale.US)
         assertTrue(date, date.startsWith("১ জানু"))
         assertEquals("ডিসেম্বর", month)

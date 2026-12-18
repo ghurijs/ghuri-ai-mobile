@@ -32,9 +32,14 @@ enum ListDates {
     /// in UTC, as the limit is counted: west of it, the local date would be a day early.
     static func limit(_ resetsAt: Date, bangla: Bool, device: Locale = .current) -> (date: String, month: String) {
         let same = device.identifier.lowercased().hasPrefix(bangla ? "bn" : "en")
+        // The limit's months are the Gregorian ones, whatever calendar the region uses; Bangla digits as in every label.
+        var parts = Locale.Components(locale: same ? device : Locale(identifier: bangla ? "bn_BD" : "en_GB"))
+        parts.calendar = .gregorian
+        parts.numberingSystem = Locale.NumberingSystem(bangla ? "beng" : "latn")
+        let locale = Locale(components: parts)
         func words(_ date: Date, _ template: String) -> String {
             let f = DateFormatter()
-            f.locale = same ? device : Locale(identifier: bangla ? "bn_BD" : "en_GB")
+            f.locale = locale
             f.timeZone = TimeZone(identifier: "UTC")
             f.setLocalizedDateFormatFromTemplate(template)
             return f.string(from: date)

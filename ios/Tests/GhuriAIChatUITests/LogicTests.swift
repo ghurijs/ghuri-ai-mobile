@@ -221,12 +221,15 @@ final class NoticeTests: XCTestCase {
         NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
         defer { NSTimeZone.default = zone }
         let reset = try XCTUnwrap(ListDates.parse("2027-01-01T00:00:00.000Z"))
-        for (device, date) in [("en_GB", "1 January"), ("en_US", "January 1"), ("fr_FR", "1 January")] {
+        for (device, date) in [("en_GB", "1 January"), ("en_US", "January 1"), ("fr_FR", "1 January"), ("en_SA", "1 January")] {
             let d = ListDates.limit(reset, bangla: false, device: Locale(identifier: device))
             XCTAssertEqual([d.date, d.month], [date, "December"], device)
         }
         let bn = ListDates.limit(reset, bangla: true, device: Locale(identifier: "en_US"))
         XCTAssertTrue(bn.date.hasPrefix("১ জানু"), bn.date)
         XCTAssertEqual(bn.month, "ডিসেম্বর")
+        let iran = ListDates.limit(reset, bangla: false, device: Locale(identifier: "en_IR"))
+        XCTAssertTrue(iran.date.contains("January"), iran.date)
+        XCTAssertEqual(iran.month, "December")
     }
 }
