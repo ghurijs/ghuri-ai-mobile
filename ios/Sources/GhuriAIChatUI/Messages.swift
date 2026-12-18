@@ -301,14 +301,12 @@ private struct SwitchLine: View {
             Circle().fill(.tint).frame(width: 8, height: 8)
                 .opacity(working && dim ? 0.3 : 1)
                 .animation(working ? .easeInOut(duration: 0.6).repeatForever() : .default, value: working && dim)
+                .accessibilityHidden(true)
             Text(text).font(style.fonts.secondary).foregroundStyle(style.colors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(minHeight: 24)
         .onAppear { dim = true }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
-        .accessibilityAddTraits(.isStaticText)
     }
 }
 
