@@ -405,14 +405,48 @@ public enum GhuriRole: String, Sendable, Equatable {
     case assistant
 }
 
+/// A quiet line in a reply that is neither the assistant's words nor a step (the core's `ChatNotice`).
+public struct GhuriNotice: Sendable, Equatable, Identifiable {
+    /// More may come: a screen draws nothing for one it does not know.
+    public struct Kind: RawRepresentable, Sendable, Hashable {
+        public let rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
+        /// A stronger model does the rest of the turn (`GhuriLabels.modelSwitched`).
+        public static let modelSwitch = Kind(rawValue: "model-switch")
+        /// The month's use of stronger models is at its limit (`GhuriLabels.modelLimit`).
+        public static let modelLimit = Kind(rawValue: "model-limit")
+    }
+
+    public var id: String
+    public var kind: Kind
+    /// Its place: how many of the message's `parts` come before it.
+    public var at: Int
+    /// `.modelSwitch`: the tool whose rule started it, and its human title.
+    public var toolName: String?
+    public var title: String?
+    /// `.modelLimit`: when stronger models are back (ISO 8601).
+    public var resetsAt: String?
+    public init(id: String, kind: Kind, at: Int, toolName: String? = nil, title: String? = nil, resetsAt: String? = nil) {
+        self.id = id
+        self.kind = kind
+        self.at = at
+        self.toolName = toolName
+        self.title = title
+        self.resetsAt = resetsAt
+    }
+}
+
 public struct GhuriMessage: Sendable, Equatable, Identifiable {
     public var id: String
     public var role: GhuriRole
     public var parts: [GhuriMessagePart]
-    public init(id: String, role: GhuriRole, parts: [GhuriMessagePart]) {
+    /// Lines to draw between the parts, in order.
+    public var notices: [GhuriNotice]
+    public init(id: String, role: GhuriRole, parts: [GhuriMessagePart], notices: [GhuriNotice] = []) {
         self.id = id
         self.role = role
         self.parts = parts
+        self.notices = notices
     }
 }
 

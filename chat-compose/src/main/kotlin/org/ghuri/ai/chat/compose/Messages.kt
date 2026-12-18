@@ -2,6 +2,7 @@
 // many times) and the pictures tools returned.
 package org.ghuri.ai.chat.compose
 
+import android.text.format.DateFormat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -51,14 +52,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import org.ghuri.ai.chat.AttachmentsPart
 import org.ghuri.ai.chat.ChatMessage
+import org.ghuri.ai.chat.ChatNotice
+import org.ghuri.ai.chat.ChatNoticeKind
 import org.ghuri.ai.chat.Labels
-import org.ghuri.ai.chat.MessagePart
 import org.ghuri.ai.chat.Role
 import org.ghuri.ai.chat.SelectionsPart
 import org.ghuri.ai.chat.StepCounts
@@ -117,16 +123,24 @@ private sealed interface Piece {
     data class Text(val part: TextPart) : Piece
     data class Step(val part: ToolPart) : Piece
     data class Fold(val parts: List<ToolPart>) : Piece
+    data class Notice(val notice: ChatNotice) : Piece
 }
 
-private fun pieces(parts: List<MessagePart>): List<Piece> {
+private fun pieces(message: ChatMessage): List<Piece> {
     val out = mutableListOf<Piece>()
     var run = mutableListOf<ToolPart>()
     fun flush() {
         if (run.size >= FOLD_FROM) out.add(Piece.Fold(run)) else run.forEach { out.add(Piece.Step(it)) }
         run = mutableListOf()
     }
-    for (p in parts) {
+    fun notices(at: (Int) -> Boolean) {
+        for (n in message.notices) if (at(n.at)) {
+            flush()
+            out.add(Piece.Notice(n))
+        }
+    }
+    message.parts.forEachIndexed { i, p ->
+        notices { it == i }
         when {
             // A change waiting for a decision is on the confirm card below, not a step.
             p is ToolPart && p.state == ToolState.AwaitingApproval -> {}
@@ -141,22 +155,29 @@ private fun pieces(parts: List<MessagePart>): List<Piece> {
             else -> flush()
         }
     }
+    notices { it >= message.parts.size }
     flush()
     return out
 }
 
 @Composable
 private fun AssistantMessage(message: ChatMessage, labels: Labels, slots: GhuriChatSlots, working: Boolean) {
-    val list = pieces(message.parts)
+    val list = pieces(message)
+    // The switch line stands in for "Working…" until the next step or words.
+    val switching = working && (list.lastOrNull() as? Piece.Notice)?.notice?.kind == ChatNoticeKind.ModelSwitch
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (piece in list) {
             when (piece) {
                 is Piece.Text -> SelectionContainer { MarkdownBlocks(piece.part.blocks) }
                 is Piece.Step -> StepView(piece.part, labels, slots)
                 is Piece.Fold -> FoldView(piece.parts, labels, slots)
+                is Piece.Notice -> when (piece.notice.kind) {
+                    ChatNoticeKind.ModelSwitch -> SwitchLine(labels.modelSwitched(piece.notice.toolName ?: ""), working = switching && piece === list.last())
+                    ChatNoticeKind.ModelLimit -> LimitNote(piece.notice, labels)
+                }
             }
         }
-        if (working && list.none { it is Piece.Step && it.part.state.isActive() } && list.lastOrNull() !is Piece.Text) {
+        if (working && !switching && list.none { it is Piece.Step && it.part.state.isActive() } && list.lastOrNull() !is Piece.Text) {
             TypingDots(labels.running)
         }
     }
@@ -290,6 +311,68 @@ private fun FoldView(parts: List<ToolPart>, labels: Labels, slots: GhuriChatSlot
         }
         if (open) for (p in parts) StepView(p, labels, slots)
     }
+}
+
+/** "Switched to design mode": a dot and quiet words. The dot breathes while nothing has followed the line yet. */
+@Composable
+private fun SwitchLine(text: String, working: Boolean) {
+    val colors = GhuriChatTheme.colors
+    Row(
+        Modifier.heightIn(min = 24.dp).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val alpha = if (working) {
+            rememberInfiniteTransition(label = "switched").animateFloat(
+                initialValue = 1f,
+                targetValue = 0.3f,
+                animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+                label = "dot",
+            ).value
+        } else {
+            1f
+        }
+        Box(Modifier.size(8.dp).alpha(alpha).clip(CircleShape).background(colors.accent))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+    }
+}
+
+/** The month's stronger help is used up: a plain note, not a problem (the work goes on). */
+@Composable
+private fun LimitNote(notice: ChatNotice, labels: Labels) {
+    val colors = GhuriChatTheme.colors
+    val shape = GhuriChatTheme.shapes.card
+    val (date, month) = remember(notice.resetsAt, labels) {
+        limitDates(notice.resetsAt?.let(::millisOf) ?: return@remember null, bangla = ScreenWords.matching(labels) == ScreenWords.Bangla)
+    } ?: return
+    Text(
+        labels.modelLimit(date, month),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.onBackground,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.composer)
+            .border(1.dp, colors.outline, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
+}
+
+/**
+ * When stronger models are back ("1 January", "January 1", "১ জানুয়ারি") and the month before it, whose use is spent
+ * ("December"): in the chat's language, as the device's region writes it when the device has the same language. Both in
+ * UTC, as the limit is counted: west of it, the local date would be a day early.
+ */
+internal fun limitDates(resetsAt: Long, bangla: Boolean, device: Locale = Locale.getDefault()): Pair<String, String> {
+    val locale = when {
+        device.language == (if (bangla) "bn" else "en") -> device
+        bangla -> Locale("bn", "BD")
+        else -> Locale.UK
+    }
+    fun words(millis: Long, parts: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, parts), locale)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(Date(millis))
+    return words(resetsAt, "dMMMM") to words(resetsAt - 1, "MMMM")
 }
 
 @Composable

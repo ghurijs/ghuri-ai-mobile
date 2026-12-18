@@ -276,7 +276,18 @@ final class GhuriStateConverter {
     }
 
     private func message(_ m: ChatMessage) -> GhuriMessage {
-        GhuriMessage(id: m.id, role: m.role.name == "User" ? .user : .assistant, parts: m.parts.compactMap(part))
+        GhuriMessage(id: m.id, role: m.role.name == "User" ? .user : .assistant, parts: m.parts.compactMap(part),
+                     notices: m.notices.compactMap(Self.notice))
+    }
+
+    static func notice(_ n: ChatNotice) -> GhuriNotice? {
+        let kind: GhuriNotice.Kind
+        switch n.kind.name {
+        case "ModelSwitch": kind = .modelSwitch
+        case "ModelLimit": kind = .modelLimit
+        default: return nil
+        }
+        return GhuriNotice(id: n.id, kind: kind, at: Int(n.at), toolName: n.toolName, title: n.title, resetsAt: n.resetsAt)
     }
 
     private func part(_ p: MessagePart) -> GhuriMessagePart? {
@@ -528,7 +539,9 @@ enum GhuriLabelsConverter {
             removeSelection: k.removeSelection,
             selectionsNote: { k.selectionsNote(int($0)) },
             selectionsNeedWords: k.selectionsNeedWords,
-            selectionsNotHere: k.selectionsNotHere
+            selectionsNotHere: k.selectionsNotHere,
+            modelSwitched: { k.modelSwitched($0) },
+            modelLimit: { k.modelLimit($0, $1) }
         )
     }
 }

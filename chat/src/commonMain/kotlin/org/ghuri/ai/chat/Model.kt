@@ -6,7 +6,20 @@ package org.ghuri.ai.chat
 import kotlinx.serialization.json.JsonElement
 
 internal sealed class MPart {
-    abstract fun freeze(): MessagePart
+    /** The part as screens see it; null: it is not one of the message's parts (a held call, a notice). */
+    abstract fun freeze(): MessagePart?
+}
+
+internal class MNotice(
+    val id: String,
+    val kind: ChatNoticeKind,
+    val toolName: String? = null,
+    val title: String? = null,
+    val resetsAt: String? = null,
+) : MPart() {
+    override fun freeze() = null
+
+    fun freeze(at: Int) = ChatNotice(id, kind, at, toolName, title, resetsAt)
 }
 
 internal class MText(val id: String, var text: String) : MPart() {
@@ -28,7 +41,14 @@ internal class MTool(
     var allowed: Boolean? = null
     var granted: Boolean? = null
 
-    override fun freeze() = ToolPart(
+    /** Ghuri AI held this call back for a stronger model ([GhuriChat.hold]). */
+    var held = false
+
+    /** A held call is not shown. One that has a result or was on a card is, whatever the server said about it. */
+    val hidden: Boolean
+        get() = held && approvalId == null && state != ToolState.Done && state != ToolState.AwaitingApproval
+
+    override fun freeze() = if (hidden) null else ToolPart(
         toolCallId = toolCallId,
         toolName = toolName,
         title = title,
@@ -53,7 +73,14 @@ internal class MAttachments(val id: String, val attachments: List<Attachment>) :
 }
 
 internal class MMessage(val id: String, val role: Role, val parts: MutableList<MPart> = mutableListOf()) {
-    fun freeze() = ChatMessage(id, role, parts.map { it.freeze() })
+    fun freeze(): ChatMessage {
+        val shown = mutableListOf<MessagePart>()
+        val notices = mutableListOf<ChatNotice>()
+        for (p in parts) if (p is MNotice) notices.add(p.freeze(at = shown.size)) else p.freeze()?.let { shown.add(it) }
+        return ChatMessage(id, role, shown, notices)
+    }
+
+    fun text(): String = parts.filterIsInstance<MText>().joinToString("") { it.text }
 }
 
 internal class MUpload(

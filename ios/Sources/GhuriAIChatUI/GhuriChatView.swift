@@ -342,6 +342,7 @@ private struct ConversationView: View {
         let last = state.messages.last
         let showProblem = state.problem.flatMap { $0.code == .conversationFull && state.full ? nil : $0 }
         let lastLength = last?.parts.reduce(0) { n, p in if case let .text(_, t, _) = p { return n + t.count } else { return n + 1 } } ?? 0
+        let lastNotices = last?.notices.count ?? 0
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
@@ -372,7 +373,7 @@ private struct ConversationView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(GhuriChatIdentifiers.messages)
             .onAppear { proxy.scrollTo(bottomID, anchor: .bottom) }
-            .onChange(of: [state.messages.count, lastLength, state.pendingApprovals.count]) { _ in
+            .onChange(of: [state.messages.count, lastLength, lastNotices, state.pendingApprovals.count]) { _ in
                 proxy.scrollTo(bottomID, anchor: .bottom)
             }
             .onChange(of: state.problem?.code) { _ in proxy.scrollTo(bottomID, anchor: .bottom) }

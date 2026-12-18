@@ -196,3 +196,37 @@ final class ContrastTests: XCTestCase {
         XCTAssertEqual(GhuriChatStyle().onAccent(in: .dark), .white, "the app's tint: white, as before")
     }
 }
+
+final class NoticeTests: XCTestCase {
+    private func step(_ id: String, _ tool: String) -> GhuriMessagePart {
+        .tool(GhuriToolStep(toolCallId: id, toolName: tool, state: .done))
+    }
+
+    func testNoticesKeepTheirPlaceAndBreakAFold() {
+        let parts = [step("1", "a"), step("2", "a"), step("3", "a")]
+        let notices = [GhuriNotice(id: "l", kind: .modelLimit, at: 0), GhuriNotice(id: "s", kind: .modelSwitch, at: 2)]
+        XCTAssertEqual(Piece.of(parts, notices: notices).map(\.id), ["n:l", "s:1", "s:2", "n:s", "s:3"])
+        XCTAssertEqual(Piece.of(parts, notices: [GhuriNotice(id: "s", kind: .modelSwitch, at: 3)]).map(\.id), ["f:1", "n:s"])
+        XCTAssertEqual(Piece.of([], notices: [GhuriNotice(id: "s", kind: .modelSwitch, at: 0)]).map(\.id), ["n:s"])
+    }
+
+    func testANoticeThisVersionDoesNotKnowChangesNothing() {
+        let parts = [step("1", "a"), step("2", "a"), step("3", "a")]
+        let later = GhuriNotice(id: "x", kind: .init(rawValue: "later"), at: 1)
+        XCTAssertEqual(Piece.of(parts, notices: [later]).map(\.id), ["f:1"])
+    }
+
+    func testTheLimitsDatesFollowTheChatsLanguageAndTheRegionInUTC() throws {
+        let zone = NSTimeZone.default
+        NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        defer { NSTimeZone.default = zone }
+        let reset = try XCTUnwrap(ListDates.parse("2027-01-01T00:00:00.000Z"))
+        for (device, date) in [("en_GB", "1 January"), ("en_US", "January 1"), ("fr_FR", "1 January")] {
+            let d = ListDates.limit(reset, bangla: false, device: Locale(identifier: device))
+            XCTAssertEqual([d.date, d.month], [date, "December"], device)
+        }
+        let bn = ListDates.limit(reset, bangla: true, device: Locale(identifier: "en_US"))
+        XCTAssertTrue(bn.date.hasPrefix("১ জানু"), bn.date)
+        XCTAssertEqual(bn.month, "ডিসেম্বর")
+    }
+}

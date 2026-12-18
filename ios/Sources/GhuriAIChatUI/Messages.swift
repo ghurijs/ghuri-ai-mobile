@@ -10,23 +10,33 @@ enum Piece: Identifiable {
     case text(id: String, blocks: [GhuriMarkdownBlock])
     case step(GhuriToolStep)
     case fold([GhuriToolStep])
+    case notice(GhuriNotice)
 
     var id: String {
         switch self {
         case let .text(id, _): return "t:" + id
         case let .step(s): return "s:" + s.toolCallId
         case let .fold(steps): return "f:" + (steps.first?.toolCallId ?? "")
+        case let .notice(n): return "n:" + n.id
         }
     }
 
-    static func of(_ parts: [GhuriMessagePart]) -> [Piece] {
+    static func of(_ parts: [GhuriMessagePart], notices: [GhuriNotice] = []) -> [Piece] {
         var out: [Piece] = []
         var run: [GhuriToolStep] = []
         func flush() {
             if run.count >= foldFrom { out.append(.fold(run)) } else { out += run.map { .step($0) } }
             run = []
         }
-        for part in parts {
+        // A notice this version does not know is not drawn.
+        let known = notices.filter { $0.kind == .modelSwitch || $0.kind == .modelLimit }
+        func add(_ here: [GhuriNotice]) {
+            if here.isEmpty { return }
+            flush()
+            out += here.map { .notice($0) }
+        }
+        for (i, part) in parts.enumerated() {
+            add(known.filter { $0.at == i })
             switch part {
             case let .tool(step):
                 // A change waiting for a decision is on the confirm card below, not a step.
@@ -40,6 +50,7 @@ enum Piece: Identifiable {
                 flush()
             }
         }
+        add(known.filter { $0.at >= parts.count })
         flush()
         return out
     }
@@ -142,16 +153,26 @@ private struct AssistantMessageView: View {
     @Binding var opened: OpenedPicture?
 
     var body: some View {
-        let pieces = Piece.of(message.parts)
+        let pieces = Piece.of(message.parts, notices: message.notices)
+        // The switch line stands in for "Working…" until the next step or words.
+        let switching: GhuriNotice? = pieces.last.flatMap {
+            if working, case let .notice(n) = $0, n.kind == .modelSwitch { return n } else { return nil }
+        }
         VStack(alignment: .leading, spacing: 10) {
             ForEach(pieces) { piece in
                 switch piece {
                 case let .text(_, blocks): MarkdownBlocksView(blocks: blocks).textSelection(.enabled)
                 case let .step(step): StepView(step: step, labels: labels, opened: $opened)
                 case let .fold(steps): FoldView(steps: steps, labels: labels, opened: $opened)
+                case let .notice(n):
+                    if n.kind == .modelLimit {
+                        LimitNote(notice: n, labels: labels)
+                    } else {
+                        SwitchLine(text: labels.modelSwitched(n.toolName ?? ""), working: n.id == switching?.id)
+                    }
                 }
             }
-            if working, !pieces.contains(where: { if case let .step(s) = $0 { return s.state.isActive } else { return false } }),
+            if working, switching == nil, !pieces.contains(where: { if case let .step(s) = $0 { return s.state.isActive } else { return false } }),
                !(pieces.last.map { if case .text = $0 { return true } else { return false } } ?? false) {
                 TypingDots(description: labels.running)
             }
@@ -264,6 +285,52 @@ private struct FoldView: View {
             if open {
                 ForEach(steps) { StepView(step: $0, labels: labels, opened: $opened).padding(.leading, 12) }
             }
+        }
+    }
+}
+
+/// "Switched to design mode": a dot and quiet words. The dot breathes while nothing has followed the line yet.
+private struct SwitchLine: View {
+    let text: String
+    let working: Bool
+    @State private var dim = false
+    @Environment(\.ghuriChatStyle) private var style
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(.tint).frame(width: 8, height: 8)
+                .opacity(working && dim ? 0.3 : 1)
+                .animation(working ? .easeInOut(duration: 0.6).repeatForever() : .default, value: working && dim)
+            Text(text).font(style.fonts.secondary).foregroundStyle(style.colors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: 24)
+        .onAppear { dim = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// The month's stronger help is used up: a plain note, not a problem (the work goes on).
+private struct LimitNote: View {
+    let notice: GhuriNotice
+    let labels: GhuriLabels
+    @Environment(\.ghuriChatStyle) private var style
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: style.cornerRadius, style: .continuous)
+        if let resetsAt = notice.resetsAt.flatMap(ListDates.parse) {
+            let dates = ListDates.limit(resetsAt, bangla: labels.bangla)
+            Text(labels.modelLimit(dates.date, dates.month))
+                .font(style.fonts.secondary)
+                .foregroundStyle(style.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(shape.fill(style.colors.step))
+                .overlay(shape.strokeBorder(style.colors.separator, lineWidth: 1))
         }
     }
 }
