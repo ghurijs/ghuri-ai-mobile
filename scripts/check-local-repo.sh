@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the dry-run publication in build/local-repo (from `./gradlew publishAllPublicationsToLocalRepoRepository`):
-# every artifact Maven Central needs is there, the POMs have the fields Central requires, and ai-chat-compose depends
-# on org.ghuri:ai-chat by coordinate. Prints what it found; fails on the first missing piece.
+# every artifact a release needs is there, the POMs have their fields, and ai-chat-compose depends on org.ghuri:ai-chat
+# by coordinate. Prints what it found; fails on the first missing piece.
 #
 #   scripts/check-local-repo.sh            the unsigned dry run
 #   scripts/check-local-repo.sh --signed   also: a .asc signature beside every file (from a publish with a signing key)

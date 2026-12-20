@@ -82,8 +82,8 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.layout.projectDirectory.dir("contract"))
 }
 
-// Maven Central: every target's publication with its sources jar and an empty javadoc jar (Central accepts a placeholder;
-// the API docs are the README and the KDoc in the sources jar). The rest is in the root build.gradle.kts.
+// Publishing: every target's publication with its sources jar and an empty javadoc jar (a placeholder; the API docs are
+// the README and the KDoc in the sources jar). The rest is in the root build.gradle.kts.
 mavenPublishing {
     configure(KotlinMultiplatform(javadocJar = JavadocJar.Empty(), sourcesJar = true))
 }
