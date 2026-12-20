@@ -64,8 +64,8 @@ if (!providers.gradleProperty("roborazzi.test.verify").isPresent && !providers.g
     tasks.withType<Test>().configureEach { systemProperty("roborazzi.test.record", "true") }
 }
 
-// Maven Central: the release variant (AAR) with its sources jar and an empty javadoc jar. Central accepts a
-// placeholder, and AGP's own javadoc task (an old Dokka) fails on this module ("PermittedSubclasses requires ASM9").
+// Publishing: the release variant (AAR) with its sources jar and an empty javadoc jar (a placeholder: AGP's own javadoc
+// task, an old Dokka, fails on this module with "PermittedSubclasses requires ASM9").
 // The rest is in the root build.gradle.kts. The dependency on :chat is published as org.ghuri:ai-chat, same version.
 mavenPublishing {
     configure(AndroidSingleVariantLibrary(variant = "release", sourcesJar = true, publishJavadocJar = false))

@@ -26,3 +26,6 @@ DerivedData/
 *.jks
 *.gpg
 *.p12
+
+# Python
+__pycache__/

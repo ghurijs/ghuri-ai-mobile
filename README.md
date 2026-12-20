@@ -7,7 +7,7 @@ Compose screen is `org.ghuri:ai-chat-compose` and the ready-made SwiftUI screen 
 (both below).
 
 **This library is maintained for Ghuri's own products** (GoGarageBD, the Ghuri Commerce merchant app). It is public so
-those apps can use it from Maven Central; it is not a general-purpose SDK, and issues or pull requests from outside may
+those apps can use it; it is not a general-purpose SDK, and issues or pull requests from outside may
 not be answered. Using it needs a Ghuri AI app key, which only Ghuri staff issue, and the key never goes in an app.
 
 Licence: Apache-2.0.
@@ -22,13 +22,30 @@ Licence: Apache-2.0.
 
 ## Adding it to an app
 
-The libraries are on Maven Central from 0.1.0 (`docs/releasing.md` says how a release is made). In the app's KMP
-`shared` module (the one its SwiftUI app already uses):
+The libraries are at `https://maven.ghuri.org`, our own Maven address, from 0.3.0 (`docs/releasing.md` says how a release
+is made). The app adds the address once:
 
 ```kotlin
 // settings.gradle.kts
-dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        exclusiveContent {
+            forRepository { maven("https://maven.ghuri.org") }
+            filter { includeGroup("org.ghuri") }
+        }
+    }
+}
+```
 
+`exclusiveContent` means `org.ghuri` comes only from this address, so nobody can slip in a library with our name from
+somewhere else. Apps that still take `org.ghuri` from Maven Central can stay on 0.4.0 or older; newer versions are only
+at `https://maven.ghuri.org`.
+
+Then, in the app's KMP `shared` module (the one its SwiftUI app already uses):
+
+```kotlin
 // shared/build.gradle.kts
 kotlin {
     sourceSets {
@@ -38,8 +55,8 @@ kotlin {
 ```
 
 An Android app that uses the ready-made screen adds `implementation("org.ghuri:ai-chat-compose:0.4.0")`, which brings
-the core with it. Until a version is on Maven Central, `./gradlew publishToMavenLocal` in this repository and
-`mavenLocal()` in the app's repositories give the same coordinates.
+the core with it. To try a version before it is released, run `./gradlew publishToMavenLocal` in this repository and use
+`forRepository { mavenLocal() }` in that block.
 
 `api` so the app's iOS framework exports the chat's types to Swift. An app must not link a second Kotlin framework:
 the chat reaches SwiftUI through the app's own one.

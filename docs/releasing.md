@@ -3,18 +3,20 @@
 One release gives one version to three things:
 
 - `org.ghuri:ai-chat` (module `chat/`, Kotlin Multiplatform: `ai-chat`, `ai-chat-android`, `ai-chat-jvm`,
-  `ai-chat-iosarm64`, `ai-chat-iossimulatorarm64`), on Maven Central;
-- `org.ghuri:ai-chat-compose` (module `chat-compose/`, Android AAR), on Maven Central;
+  `ai-chat-iosarm64`, `ai-chat-iossimulatorarm64`), at `https://maven.ghuri.org`;
+- `org.ghuri:ai-chat-compose` (module `chat-compose/`, Android AAR), at `https://maven.ghuri.org`;
 - the Swift package `GhuriAIChatUI` (`Package.swift` at the repo root), by a git tag.
 
 `demo/` and `ios/shared/` are never published.
 
 The version is `VERSION_NAME` in `gradle.properties`, and only there. The tag is `v` + that version (`v0.1.0`).
 
-**Who does what.** Build changes are made in pull requests and reviewed. The maintainer (the owner of the Central Portal
-account) decides every merge and every publish, holds every secret, and is the only one who presses "Publish" in the
-portal. Nothing in this repository can publish by itself: the release workflow uploads a deployment that waits for that
-click.
+`https://maven.ghuri.org` is our own address: a public, read-only Cloudflare R2 bucket, `ghuri-maven`. Versions up to 0.4.0
+are also on Maven Central and stay there; nothing new is published there.
+
+**Who does what.** Build changes are made in pull requests and reviewed. The owner decides every merge and every
+release, and holds every secret. Nothing in this repository can publish by itself: the release workflow builds and
+signs, then waits in GitHub until the owner approves the upload. Only then does it get the bucket's key.
 
 ## How it is built
 
@@ -22,48 +24,132 @@ click.
   `build.gradle.kts`; coordinates and POM fields come from `gradle.properties` (shared) and each module's own
   `gradle.properties` (artifact id, name, description). 0.35.0 is the newest version that works with this build
   (Gradle 8.14, AGP 8.9, Kotlin 2.1); 0.36.0 and later need Gradle 9, AGP 8.13 and Kotlin 2.2.
-- Uploads go to the **Central Portal** (`central.sonatype.com`) through its Publisher API, as one deployment of type
-  `USER_MANAGED`: the portal validates it and then waits for "Publish" (`publishToMavenCentral(automaticRelease = false)`).
-  Never use `publishAndReleaseToMavenCentral`.
+- Gradle writes only to `build/local-repo/`; it has no task that publishes anywhere. `scripts/publish-to-maven.py` uploads
+  that folder to the bucket, from the release workflow.
 - Each publication has a POM (name, description, url, Apache-2.0 licence, developer, scm), a `.module` file, a
-  sources jar, an empty javadoc jar (Central accepts placeholder javadoc jars; the API docs are the KDoc in the
-  sources jar and the README) and `.md5`/`.sha1` checksums.
-- **Signing** is on only when `signingInMemoryKey` is given. Without it, local and CI dry runs work unsigned, and any
-  `…ToMavenCentralRepository` task fails before anything is uploaded.
+  sources jar, an empty javadoc jar (a placeholder; the API docs are the KDoc in the sources jar and the README) and
+  `.md5`/`.sha1` checksums.
+- **Signing** is on only when `signingInMemoryKey` is given. Without it, local and CI dry runs work unsigned; the upload
+  refuses a file without a signature.
 
-| Secret (GitHub Actions) | Gradle property it becomes | What it is |
+What the upload keeps to:
+
+- **A published version never changes.** The script first compares every file of that version already in the bucket. If
+  one is different, it stops before writing anything. Identical files are skipped, so a stopped upload can be finished.
+- The lists of versions (`maven-metadata.xml`) are written last, and a version is only ever added to them.
+- `.sha256`, `.sha512` and the checksums of `.asc` files are left out. Gradle and Maven work with `.md5` and `.sha1`, and
+  the `.module` file has the SHA-256 and SHA-512 of the files it names.
+- **Do not open a new version's address before it is uploaded.** Cloudflare keeps a "not found" for a `.jar` for about three
+  minutes, and builds fail in that time. The script looks in the bucket itself, and downloads from the public address
+  only after the upload, to compare every file.
+
+| Secret | Where in GitHub | What it is |
 |---|---|---|
-| `MAVEN_CENTRAL_USERNAME` | `mavenCentralUsername` | the Central Portal **user token**'s username (not the login) |
-| `MAVEN_CENTRAL_PASSWORD` | `mavenCentralPassword` | the user token's password |
-| `SIGNING_KEY` | `signingInMemoryKey` | the Ghuri release key, private half, ASCII-armoured |
-| `SIGNING_PASSWORD` | `signingInMemoryKeyPassword` | that key's passphrase |
+| `SIGNING_KEY` | repository secret | the Ghuri release key, private half, ASCII-armoured (Gradle's `signingInMemoryKey`) |
+| `SIGNING_PASSWORD` | repository secret | that key's passphrase (Gradle's `signingInMemoryKeyPassword`) |
+| `R2_MAVEN_ACCESS_KEY_ID` | secret of the environment `maven` | the bucket key's id |
+| `R2_MAVEN_SECRET_ACCESS_KEY` | secret of the environment `maven` | the bucket key itself: it can write to `ghuri-maven` and nothing else |
 
 A Gradle property can also be given as the environment variable `ORG_GRADLE_PROJECT_<name>`, which is how the workflow
-passes them. Never put any of them in `gradle.properties`, in `~/.gradle/gradle.properties` of a shared machine, in a
-file in the repository, or on a command line that is logged (`-P…`).
+passes the signing key. Never put any of them in `gradle.properties`, in `~/.gradle/gradle.properties` of a shared
+machine, in a file in the repository, or on a command line.
 
-## Once, before the first release (the maintainer)
+## Once (the owner)
 
-1. **Namespace.** In https://central.sonatype.com/publishing/namespaces, check that `org.ghuri` shows **Verified**. If
-   it still shows "Verification Pending" a few hours after the DNS TXT record went live, write to
-   central-support@sonatype.com. The TXT record can be removed after it is verified.
-2. **User token.** Already made and stored in DevVault as "Maven User Token". It expires on the date chosen when it was
-   made; a new one is made at https://central.sonatype.com/usertoken (it is shown only once).
-3. **A GPG key for Ghuri releases** (a new one, only for this; never another product's key). On the maintainer's Mac:
+The signing key and its two secrets exist since 0.1.0 (see "The signing key" below). These steps set up the new address.
+Do them in this order.
+
+### 1. The approval step in GitHub
+
+Do this before the key exists, so the key is never in a place without an approval.
+
+1. Open https://github.com/ghurijs/ghuri-ai-mobile/settings/environments and click **New environment**. Name it `maven`,
+   then click **Configure environment**.
+2. Select **Required reviewers** and enter yourself. Leave **Prevent self-review** off: you push the tag and approve it
+   too, so with it on nobody could approve.
+3. Deselect **Allow administrators to bypass configured protection rules**. Click **Save protection rules**.
+4. Under **Deployment branches and tags**, choose **Selected branches and tags**, then **Add deployment branch or tag
+   rule**. Set "Ref type" to **Tag**, enter `v*`, and click **Add rule**. Add no branch rule.
+5. Check it:
+
+   ```bash
+   gh api repos/ghurijs/ghuri-ai-mobile/environments/maven
+   ```
+
+   `protection_rules` must have `required_reviewers` with your name, and `can_admins_bypass` must be `false`. Then:
+
+   ```bash
+   gh api repos/ghurijs/ghuri-ai-mobile/environments/maven/deployment-branch-policies
+   ```
+
+   It must show one rule: `v*`, of type `tag`.
+
+If a release runs before the environment exists, GitHub makes one without any rule. It has no key, so the upload stops,
+but do steps 1 to 4 on it before storing the key.
+
+### 2. The bucket's key in Cloudflare
+
+1. In the Cloudflare dashboard open **R2 object storage** (https://dash.cloudflare.com/?to=/:account/r2/overview). Under
+   **Account Details**, select **Manage** next to **API Tokens**.
+2. Select **Create Account API token**. It belongs to the account, not to one person's login.
+3. Name it `ghuri-ai-mobile releases`. Under **Permissions** choose **Object Read & Write**. Limit it to specific
+   buckets and pick only `ghuri-maven`. Leave the expiry open, or choose a date and note it.
+4. Select **Create Account API token**. Keep the page open: it shows the **Access Key ID** and the **Secret Access Key**
+   only this once.
+
+### 3. Store the key in the environment
+
+Each command asks for its value. Paste it there; never put it on the command line.
+
+```bash
+gh secret set R2_MAVEN_ACCESS_KEY_ID --env maven -R ghurijs/ghuri-ai-mobile
+```
+
+```bash
+gh secret set R2_MAVEN_SECRET_ACCESS_KEY --env maven -R ghurijs/ghuri-ai-mobile
+```
+
+Check that both names are there, then close the Cloudflare page:
+
+```bash
+gh secret list --env maven -R ghurijs/ghuri-ai-mobile
+```
+
+Never store these two as repository secrets: any workflow could then read them without an approval.
+
+### 4. Delete the two Maven Central secrets
+
+Do this after the pull request that moved releases here is merged. Nothing uses them any more.
+
+```bash
+gh secret delete MAVEN_CENTRAL_USERNAME -R ghurijs/ghuri-ai-mobile
+```
+
+```bash
+gh secret delete MAVEN_CENTRAL_PASSWORD -R ghurijs/ghuri-ai-mobile
+```
+
+Old tags still contain the old workflow. Without these secrets it stops at its first check.
+
+### The signing key
+
+Already done; this is how, in case the key must be made again. It is used only for Ghuri releases, never for another
+product.
+
+1. Make it on the owner's Mac. Choose "RSA (sign only)", 4096 bits, an expiry (for example 3y), the name "Ghuri" and a
+   Ghuri address, and a strong passphrase:
 
    ```bash
    gpg --full-generate-key
    ```
 
-   Choose "RSA (sign only)", 4096 bits, an expiry (for example 3y), the name "Ghuri" and a Ghuri address, and a strong
-   passphrase. "Sign only" gives a single primary key, which is what Central verifies with (Central cannot verify a
-   signing subkey). Then note the key id:
+   Note its id (`KEYID` below):
 
    ```bash
    gpg --list-secret-keys --keyid-format long
    ```
 
-4. **Publish the public half** to the key servers Central reads (`KEYID` is the id from step 3):
+2. Publish the public half, so anyone can check a signature:
 
    ```bash
    gpg --keyserver keyserver.ubuntu.com --send-keys KEYID
@@ -73,13 +159,10 @@ file in the repository, or on a command line that is logged (`-P…`).
    gpg --keyserver keys.openpgp.org --send-keys KEYID
    ```
 
-   keys.openpgp.org shows the name and address only after it emails a link to confirm them; keyserver.ubuntu.com is
-   enough for Central. Check with `gpg --keyserver keyserver.ubuntu.com --recv-keys KEYID`.
-5. **Store the four values in DevVault**: a new item (for example "Ghuri release GPG key") with the armoured private key
-   (`gpg --armor --export-secret-keys KEYID`) and its passphrase, beside "Maven User Token". Keep an offline backup
-   of the key as well: a lost key means a new key, and a stolen one must be revoked on the key servers.
-6. **Store them as GitHub secrets** of `ghurijs/ghuri-ai-mobile` (Settings › Secrets and variables › Actions), or with
-   `gh`, which reads the value from standard input so it never lands in a file or the shell history:
+   keys.openpgp.org shows the name and address only after it emails a link to confirm them.
+3. Store the armoured private key and its passphrase in DevVault, and keep an offline backup. A lost key means a new key,
+   and a stolen one must be revoked on the key servers.
+4. Store both as GitHub secrets. The first command never shows the key; the second asks for the passphrase:
 
    ```bash
    gpg --armor --export-secret-keys KEYID | gh secret set SIGNING_KEY -R ghurijs/ghuri-ai-mobile
@@ -89,32 +172,19 @@ file in the repository, or on a command line that is logged (`-P…`).
    gh secret set SIGNING_PASSWORD -R ghurijs/ghuri-ai-mobile
    ```
 
-   ```bash
-   gh secret set MAVEN_CENTRAL_USERNAME -R ghurijs/ghuri-ai-mobile
-   ```
-
-   ```bash
-   gh secret set MAVEN_CENTRAL_PASSWORD -R ghurijs/ghuri-ai-mobile
-   ```
-
-   (The last three ask for the value.)
-
-   **The form of `SIGNING_KEY`:** the whole output of `gpg --armor --export-secret-keys KEYID`, exactly as gpg prints
-   it: from `-----BEGIN PGP PRIVATE KEY BLOCK-----` to `-----END PGP PRIVATE KEY BLOCK-----`, line breaks kept. The
-   command above stores exactly that. This was tested: a signed publish to `build/local-repo` with a throwaway key
-   given this way signed all 33 files, and `gpg --verify` passed on each kind (POM, `.module`, jar, AAR, klib,
-   sources and javadoc jars). The plugin's code comments describe an older single-line form (first line and last two
-   lines removed, line breaks taken out). It also worked in the same test, but use the full block: it is what gpg
-   prints and what the command above stores. Do not join the full block into one line while keeping its first and
-   last lines. The same form goes in DevVault and in `ORG_GRADLE_PROJECT_signingInMemoryKey` on a Mac
-   (`"$(gpg --armor --export-secret-keys KEYID)"`, in quotes, keeps the line breaks).
-
-   Optionally, put the four secrets in a GitHub **environment** with required
-   reviewers and add `environment:` to `.github/workflows/release.yml`, so even a pushed tag waits for an approval.
+**The form of `SIGNING_KEY`:** the whole output of `gpg --armor --export-secret-keys KEYID`, exactly as gpg prints
+it: from `-----BEGIN PGP PRIVATE KEY BLOCK-----` to `-----END PGP PRIVATE KEY BLOCK-----`, line breaks kept. The
+command above stores exactly that. This was tested: a signed publish to `build/local-repo` with a throwaway key
+given this way signed all 33 files, and `gpg --verify` passed on each kind (POM, `.module`, jar, AAR, klib,
+sources and javadoc jars). The plugin's code comments describe an older single-line form (first line and last two
+lines removed, line breaks taken out). It also worked in the same test, but use the full block: it is what gpg
+prints and what the command above stores. Do not join the full block into one line while keeping its first and
+last lines. The same form goes in DevVault and in `ORG_GRADLE_PROJECT_signingInMemoryKey` on a Mac
+(`"$(gpg --armor --export-secret-keys KEYID)"`, in quotes, keeps the line breaks).
 
 ## Each release
 
-### 1. Prepare (a pull request; reviewed; merged by the maintainer)
+### 1. Prepare (a pull request; reviewed; merged by the owner)
 
 - Set `VERSION_NAME` in `gradle.properties` (no `-SNAPSHOT`).
 - Update the version in `README.md`'s install snippets.
@@ -138,50 +208,59 @@ also works, into `~/.m2`.)
 
 With the signing key given (the two `ORG_GRADLE_PROJECT_signing…` variables, and `--no-configuration-cache`), the same
 task signs every file, and `scripts/check-local-repo.sh --signed` also requires a `.asc` beside each one. The release
-workflow runs this signed dry run before it uploads.
+workflow uploads exactly the files this makes.
 
-### 3. Upload (the maintainer)
+### 3. Push the tag (the owner)
 
-**From GitHub Actions** (preferred): push the tag from the merged commit on `main`, or run the workflow by hand.
-
-```bash
-git tag -a v0.1.0 -m "0.1.0" && git push origin v0.1.0
-```
-
-The workflow "Release to Maven Central" (`.github/workflows/release.yml`, macOS) checks that the commit is on `main`, that
-all four secrets are set, and that the tag is `v` + `VERSION_NAME`. Then it runs the signed dry run and its check, and
-then `./gradlew publishToMavenCentral` with the four secrets. Run by hand (Actions › Release to Maven Central › Run
-workflow, on `main`), it does the same without the tag check. The tag also releases the Swift package (below), so push
-it only for a commit you mean to release.
-
-**From a Mac** (if Actions cannot be used): in a clean checkout of the tagged commit, give the four values only to this
-one command, as environment variables, for example through DevVault (`run_with_secrets`, which the maintainer
-approves) or exported in a terminal that is closed afterwards:
+From the merged commit on `main`:
 
 ```bash
-ORG_GRADLE_PROJECT_mavenCentralUsername=… ORG_GRADLE_PROJECT_mavenCentralPassword=… \
-ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --armor --export-secret-keys KEYID)" \
-ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=… \
-./gradlew publishToMavenCentral --no-configuration-cache
+git tag -a v0.5.0 -m "0.5.0"
 ```
 
-(`--no-configuration-cache`: the configuration cache would keep the values on disk.) Either way the build ends right
-after the upload (with manual publishing the plugin does not wait for the portal's validation); it does not publish.
+```bash
+git push origin v0.5.0
+```
 
-### 4. Check and publish in the portal (the maintainer)
+The tag also releases the Swift package at once (below), before the approval, so push it only for a commit you mean to
+release.
 
-1. Open https://central.sonatype.com/publishing/deployments. The deployment is named `org.ghuri-0.1.0`.
-2. Its state goes PENDING → VALIDATING → **VALIDATED**. If it is FAILED, read the errors (a missing signature, a POM
-   field, a namespace not verified), press **Drop**, fix, and upload again; nothing was published.
-3. In VALIDATED, open it and check the file list: the six artifact ids above, each with `.pom`, `.module`, the main
-   file (`.jar`, `.aar` or `.klib`), `-sources.jar`, `-javadoc.jar`, and a `.asc` signature and checksums for each file.
-4. Press **Publish**. This cannot be undone: a version on Maven Central can never be changed or removed, only followed
-   by a new version. It shows as PUBLISHING, then PUBLISHED; the files reach https://repo1.maven.org/maven2/org/ghuri/
-   within about half an hour, and search a while later.
+The workflow "Release to maven.ghuri.org" (`.github/workflows/release.yml`) starts. Its first job, on a Mac, checks that the
+commit is on `main`, that the tag is `v` + `VERSION_NAME` and that the signing secrets are set. Then it builds and signs
+everything, runs the file check above and keeps the files with the run.
 
-### 5. After
+### 4. Approve (the owner)
 
-- If the release was not made from a tag, tag the published commit now (`v0.1.0`), so the Swift package has it too.
+1. Open the run in https://github.com/ghurijs/ghuri-ai-mobile/actions/workflows/release.yml. The job "Build and sign" must be
+   green. Its log lists the files of the six libraries, and the run's artifact `maven-release` has them.
+2. Click **Review deployments**, select `maven`, and click **Approve and deploy**. **This cannot be undone**: a published
+   version is never changed, only followed by a new one. To stop instead, click **Reject**; nothing is uploaded.
+3. The second job uploads the files, then the lists of versions. Then it downloads everything from
+   `https://maven.ghuri.org` and compares it, trying again for up to five minutes. Green means the version is out.
+
+A run waits for an approval for up to 30 days.
+
+### 5. If it stops
+
+- **Before the upload** (the build failed, or a guard said no): read the error. If the code must change, release the next
+  version. Otherwise run it again as below.
+- **During the upload, or after a Reject**: open the same run and choose **Re-run jobs › Re-run failed jobs**, then
+  approve again. It uses the same files and uploads only what is missing. Do not choose "Re-run all jobs": that
+  builds and signs again, and the new files differ from the ones already uploaded.
+- **"Everything is uploaded, but …"**: the version is out, but the public address did not serve every file in time. Wait a
+  few minutes and re-run the failed job. It uploads nothing again; it only checks.
+- **The run is older than 30 days, or is gone**: start the workflow again for the tag. It builds and signs again, so this
+  works only if nothing of that version was uploaded:
+
+  ```bash
+  gh workflow run release.yml --ref v0.5.0
+  ```
+
+- **"… is already in the bucket with other content"**: nothing was written by this run. Do not delete or replace files in the
+  bucket; release the next version.
+
+### 6. After
+
 - Optionally make a GitHub release for the tag with a short changelog.
 - Set `VERSION_NAME` to the next version in a new pull request when work on it starts.
 

@@ -17,6 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-scripts:
+    name: Upload script of the release (against a local S3 server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/tests
+
   jvm-android:
     name: JVM tests, Android tests and compile
     runs-on: ubuntu-latest
